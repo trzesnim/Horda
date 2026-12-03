@@ -1,17 +1,17 @@
-# BALANCE_DOSSIER.md — Kroniki Rubieży: Horda i Ekspedycje (`v7.1.0`)
+# BALANCE_DOSSIER.md — Kroniki Rubieży: Horda i Ekspedycje (`v7.2.0`)
 
-Zestawienie surowych danych liczbowych, współrzędnych i mechanik wyeksportowanych bezpośrednio z modułów `horde_config.py`, `horde_map.py`, `horde_waves.py` oraz `horde_quests.py` (kompilacja `v7.1.0`):
-- **`4P`** (`Kroniki_Rubiezy_Horda_Coop.aoe2scenario`): `242 887` B, `1066` triggerów, `5350` obiektów startowych (`P0=5142, P1=37, P2=18, P3=26, P4=39, P5=13, P6=12, P7=10, P8=53`).
-- **`3P`** (`Kroniki_Rubiezy_Horda_Coop_3P.aoe2scenario`): `216 570` B, `1058` triggerów, `5225` obiektów startowych (`P0=5029, P1=38, P2=41, P3=27, P4=2, P5=13, P6=12, P7=10, P8=53`).
-- **`2P`** (`Kroniki_Rubiezy_Horda_Coop_2P.aoe2scenario`): `193 521` B, `1049` triggerów, `5057` obiektów startowych (`P0=4871, P1=39, P2=42, P3=15, P4=2, P5=13, P6=12, P7=10, P8=53`).
+Zestawienie surowych danych liczbowych, współrzędnych i mechanik wyeksportowanych bezpośrednio z modułów `horde_config.py`, `horde_map.py`, `horde_waves.py` oraz `horde_quests.py` (kompilacja `v7.2.0`):
+- **`4P`** (`Kroniki_Rubiezy_Horda_Coop.aoe2scenario`): `268 041` B, `1235` triggerów, `7` zmiennych, `5350` obiektów startowych (`P0=5142, P1=37, P2=18, P3=26, P4=39, P5=13, P6=12, P7=10, P8=53`).
+- **`3P`** (`Kroniki_Rubiezy_Horda_Coop_3P.aoe2scenario`): `238 809` B, `1227` triggerów, `7` zmiennych, `5225` obiektów startowych (`P0=5029, P1=38, P2=41, P3=27, P4=2, P5=13, P6=12, P7=10, P8=53`).
+- **`2P`** (`Kroniki_Rubiezy_Horda_Coop_2P.aoe2scenario`): `214 053` B, `1218` triggerów, `7` zmiennych, `5057` obiektów startowych (`P0=4871, P1=39, P2=42, P3=15, P4=2, P5=13, P6=12, P7=10, P8=53`).
 
 ### 1.0. Profile Wariantów Liczby Graczy (`VARIANT_PROFILES`)
 
-| Wariant | Ludzie (`human_players`) | Sojusznicy AI (`NoneAi`) | Cytadela / QM / Q1 | `horde_scale` | `pop_cap` (start bonus) | `extra_start_vills` | `eco_reward_mult` | `q2_shield_heal` | `boss_regen_per_3s` | Limity Garnizonów `06f_*` |
-| :--- | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **`4P`** | `P1, P2, P3, P4` | — | `P2 / P2 / P4` | `1.00` | `250` (`+0`) | `0` (`6` chł.) | `1.00` | `400` | `180` | — |
-| **`3P`** | `P1, P2, P3` | `P4` (`Byzantines`) | `P4 / P2 / P2` | `0.78` | `275` (`+25`) | `1` (`7` chł.) | `1.25` | `300` | `135` | `P4 <= 12` (`853s / 360s`) |
-| **`2P`** | `P1, P2` | `P3` (`Britons`), `P4` (`Byzantines`) | `P4 / P2 / P2` | `0.58` | `325` (`+75`) | `2` (`8` chł.) | `1.50` | `220` | `100` | `P4 <= 10` (`853s / 360s`), `P3 <= 14` (`733s / 300s`) |
+| Wariant | Ludzie (`human_players`) | Sojusznicy AI (`NoneAi`) | Cytadela / QM / Q1 | `horde_scale` | `pop_cap` (start bonus) | `extra_start_vills` | `eco_reward_mult` | `q2_shield_heal` | `boss_regen_per_3s` | Próg SOS Bram | Limity Garnizonów `06f_*` |
+| :--- | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **`4P`** | `P1, P2, P3, P4` | — | `P2 / P2 / P4` | `1.00` | `250` (`+0`) | `0` (`6` chł.) | `1.00` | `400` | `180` | `>= 35` | — |
+| **`3P`** | `P1, P2, P3` | `P4` (`Byzantines`) | `P4 / P2 / P2` | `0.78` | `275` (`+25`) | `1` (`7` chł.) | `1.25` | `300` | `135` | `>= 28` | `P4 <= 12` (`853s / 360s`) |
+| **`2P`** | `P1, P2` | `P3` (`Britons`), `P4` (`Byzantines`) | `P4 / P2 / P2` | `0.58` | `325` (`+75`) | `2` (`8` chł.) | `1.50` | `220` | `100` | `>= 22` | `P4 <= 10` (`853s / 360s`), `P3 <= 14` (`733s / 300s`) |
 
 ---
 
@@ -22,7 +22,7 @@ Zestawienie surowych danych liczbowych, współrzędnych i mechanik wyeksportowa
 | Gracz | Typ / Cywilizacja | `lock_civ` | Zasoby startowe (`F/W/G/S`) | TC `(cx, cy)` (`4×4`) | Domki (`2×2`) | Jednostki startowe | Budynki / Obiekty startowe | Bonus Pop Cap (`0:01`) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **P1 (Niebieski)** | Człowiek / Dowolna | `False` | `500 / 600 / 400 / 300` | `(76, 124)` | `2` (`+10 pop`) | `6x Villager`, `1x Scout`, `1x King` `(4,138)` | `1x TC`, `2x House`, `1x Gate` `(104,114)`, `11x Fort. Palisade`, `2x Guard Tower`, `12x Map Revealer` | `+0` |
-| **P2 (Czerwony)** | Człowiek / Dowolna | `False` | `500 / 600 / 400 / 300` | `(32, 164)` | `6` (`+30 pop`) | `6x Villager`, `1x Scout`, `1x King` `(4,164)` | `1x TC`, `6x House`, `1x Feitoria` `(54,146)` (`5×5`, `+3000 HP`), `2x Map Revealer` | `+20` (`RES=32`) |
+| **P2 (Czerwony)** | Człowiek / Dowolna | `False` | `500 / 600 / 400 / 300` | `(32, 164)` | `6` (`+30 pop`) | `6x Villager`, `1x Scout`, `1x King` `(4,164)` | `1x TC`, `6x House`, `1x Feitoria` `(54,146)` (`5×5`, `SET 6000 HP`), `2x Map Revealer` | `+20` (`RES=32`) |
 | **P3 (Zielony)** | Człowiek / Dowolna | `False` | `500 / 600 / 400 / 300` | `(32, 122)` | `2` (`+10 pop`) | `6x Villager`, `1x Scout` | `1x TC`, `2x House`, `1x Gate` `(48,100)`, `11x Fort. Palisade`, `2x Guard Tower`, `2x Map Revealer` | `+0` |
 | **P4 (Żółty)** | Człowiek / Dowolna | `False` | `500 / 600 / 400 / 300` | `(76, 168)` | `2` (`+10 pop`) | `6x Villager`, `1x Scout` | `1x TC`, `2x House`, `2x Gate` `(104,162)/(104,193)`, `21x Fort. Palisade`, `4x Guard Tower`, `2x Map Revealer` | `+0` |
 | **P5 (Turkusowy)** | AI / `VIKINGS` | `True` | `0 / 0 / 0 / 0` | — | `0` | `0` | `8x Guard Tower`, `2x Barracks`, `2x Siege Workshop`, `1x Market` (`Q1`) | `+0` |
@@ -134,6 +134,7 @@ Zestawienie surowych danych liczbowych, współrzędnych i mechanik wyeksportowa
 | `330` | Heavy Camel Rider | `P7` (`Q4`) | `140` | `True` | `21` | baz. + Kuźnia (`cl=4`) | baz. + Kuźnia | baz. + Husbandry | `0 / 0` (melee) | bazowy | `0` | `True` | `False` |
 | `556` | Elite Mameluke | `P7` (`Q4`) | `100` | `True` | `15` | baz. + Kuźnia (`cl=4`) | baz. + Kuźnia | baz. + Husbandry | bazowy | bazowy | `0` | `True` | `False` |
 | `698` | Wielki Chan Subotai | `P8` | `4500` | `False` | `0` | `45` (`cl=3`) (`None`) | `8 / 10` (`01b`) | `0.85` (`01b`) | bazowy | bazowy | `1` | `False` | `True` |
+| `1304` | Kurier Chana (`RELIC_CART`) | `P8` | `250` | `False` | `0` | brak (`None`) | `2 / 4` (`01b`) | `1.05` (`01b`) | bazowy | bazowy | `1` | `False` | `False` |
 
 - **Uwaga do `01b` (`3s`) oraz `01d` (`533s`):** w `01b` dla `P6` i `P8` pociski Onagera (`ONAGER 551, ONAGER_FIRE 552, MANGONEL_SECONDARY 369, MANGONEL_SECONDARY_FIRE 468`) otrzymują `ATTR_MOVEMENT_SPEED SET 3.2`. W `01d` po zbadaniu `TECH_BLOODLINES (435)` dla `P5–P8`, `HUSSAR_ID (441)` i `ELITE_BATTLE_ELEPHANT_ID (1134)` otrzymują `ATTR_HIT_POINTS SUBTRACT 20` (neutralizacja `+20 HP` z Bloodlines).
 - **Listy jednostek graczy w `horde_config.py`:** `PLAYER_RANGED_UNITS` = `43` ID, `PLAYER_MOUNTED_RANGED_UNITS` = `19` ID, `PLAYER_CAVALRY_UNITS` = `41` ID, `PLAYER_INFANTRY_UNITS` = `44` ID, `PLAYER_PROD_BUILDINGS` = `7` ID (`Barracks, Stable, Archery Range, Castle, Siege Workshop, Krepost, Donjon`).
@@ -248,6 +249,12 @@ Zestawienie surowych danych liczbowych, współrzędnych i mechanik wyeksportowa
   - `Tier 1 (10:00–20:00)` (`timer=600s`): Flaga Płn. `(4, 161)` = `4× Conquistador` + `1× Mangonel`; Flaga Płd. `(4, 167)` = `+125 F, +125 W, +100 G` dla `P1–P4` (`0` naprawy; przy cyklu `240s`: `31.25 F / 31.25 W / 25.0 G` na min na gracza).
   - `Tier 2 (20:00–30:00)` (`timer=1200s`): Flaga Płn. = `4× Conquistador` + `2× Bombard Cannon`; Flaga Płd. = `+200 F, +200 W, +200 G` dla `P1–P4` + naprawa budynków w `(0..110, 95..199)` (`P1–P4`) i `(111..199, 183..187)` (`P4`) o `+250 HP` (`50.0 F / 50.0 W / 50.0 G` na min na gracza).
   - `Tier 3 (30:00+)` (`timer=1800s`): Flaga Płn. = `6× Elite Conquistador` + `2× Bombard Cannon` + `2× Siege Ram`; Flaga Płd. = `+300 F, +300 W, +300 G` dla `P1–P4` + naprawa w `(0..110, 95..199)` i `(111..199, 183..187)` o `+500 HP` (`75.0 F / 75.0 W / 75.0 G` na min na gracza; drużynowo `300 F / 300 W / 300 G` na min).
+  - **Autopilot `107s` (`06d_P2_QM_Autopilot_T{1,2,3}`):** przy bezczynności `107s` wypłaca awaryjnie `60%` pakietu Eko (`T1`: `+75F/+75W/+60G` w `4P`; `T2`: `+120 F/W/G`; `T3`: `+180 F/W/G`, skalowane `eco_reward_mult` i zaokrąglone do `5`, bez naprawy murów) oraz uruchamia cooldown `240s`.
+- **Wywiad Frontu, Kurier Chana, Alerty Bram i Ostatnia Reduta (`v7.2.0`):**
+  - **Główne Uderzenie (`-83s` przed `F5–F14`):** `03_MT_W*_Roll_Clock` -> kaskada `Chance (33% / 50% / fallback)` -> baner `order=108` + flara; w `w_sec` koszyk `B1 (F5–6)`: `10 Pike, 8 Xbow, 6 Kni`, `B2 (F7–10)`: `14 Halb, 12 Arb, 8 Cav`, `B3 (F11–14)`: `18 Halb, 14 Arb, 12 Pal` (skalowane `horde_scale` i `scale_comp_for_level`).
+  - **Kurier Chana (`+47s` po `F5, F7, F9, F11, F13`):** `RELIC_CART (1304)` `P8` (`250 HP`, `2/4` armor, speed `1.05`, `Hero=1`) na 1 z 3 tras z flarami `0s / 60s / 120s`, timeout `220s`; zabicie ustawia `var_thrust_cancelled = 1` i daje `+200G / +200F` (`× eco_reward_mult`) dla `human_players`.
+  - **Alerty Przeciążenia Bramy (`06h_Gate_Alert_*`):** startery `5s / 7s / 9s` -> pętle `30s` (`count_units_into_variable` `P5–P8`); próg `35 (4P) / 28 (3P) / 22 (2P)` -> SOS + flara + dźwięk + cooldown `60s`.
+  - **Ostatnia Reduta Cytadeli (`08a_Last_Stand_Citadel_40pct`):** `Feitoria` ma `SET 6000 HP`; przy `< 2400 HP` i `> 0 HP` leczy `+1000 HP` i spawnuje `6x Halberdier + 6x Arbalester` na `(50..55, 151..152)` dla `citadel_owner`.
 - **Sanktuarium Balansu `P1` `(4, 138)`:** komnata `x=2..6, y=134..142`; pad górny `(2..6, 134..136)` (`FLAG_A` `(4,135)`), pad dolny `(2..6, 140..142)` (`FLAG_B` `(4,141)`); odwrócona kolejność topologiczna ID triggerów `09_Diff_*` (`595..598` i `599..602`: `ID(P1->P2) < ID(0->P1) < ID(M1->0) < ID(M2->M1)` i analogicznie pad dolny); natychmiastowy teleport na `(4, 138)` + `stop_object`, brak timerów blokujących.
 - **Lokalna Aura Arcymaga (`02a–02d`):** warunek obecności `≥1` `IMAM (842)` `P7` w `(92..128, 96..132)` (`±18` wokół `(110, 114)`): nakłada **wyłącznie kolumnie `PlayerId.SEVEN` (`P7`)** **`+8/+8` pancerza** (`cl=3, 4`) dla `20/30` jednostek z `receives_mage_shield=True` (bez wzmacniania `P5, P6, P8` na pozostałych frontach), leczy wszystkie obiekty `P5–P8` w tej strefie o **`+25 HP / 3s` (`8.33 HP/s`)**, puszcza flarę `(114, 114)` co `20s`. Brak Imama w strefie zdejmuje **`-8/-8`** z `P7` i reaktywuje czujnik.
 - **Finałowy Boss Fight (`07a -> 07b -> 07c -> 07d`) i Porażka (`08`):**

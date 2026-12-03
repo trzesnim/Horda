@@ -1,4 +1,4 @@
-# ROADMAP.md — Plan Naprawczy i Rozwojowy (`Kroniki Rubieży: Horda` v6.2 -> v7.1.0)
+# ROADMAP.md — Plan Naprawczy i Rozwojowy (`Kroniki Rubieży: Horda` v6.2 -> v7.2.0)
 
 ## 0. Protokół Wykonawczy dla Agenta IDE (Antigravity / VS Code)
 1. **Atomowość etapów:** Realizuj podetapy ściśle po kolei (`Etap 0` -> `1A` -> `1B` -> `2` -> `3A` -> `3B` -> `3C` -> `4` -> `5` -> `6A` -> `6B` -> `6C` -> `7` -> `8`). **Zabrania się łączenia kilku podetapów (szczególnie 3A, 3B i 3C) w jedną edycję.**
@@ -564,8 +564,8 @@ Zaktualizuj `horda.md` oraz teksty w `populate_ingame_scenario_descriptions()` (
 
 ---
 
-## Backlog Rozwojowy v7.1 — Pakiet „Wywiad, Front i Odciążenie” [BACKLOG]
-**Status:** `[PROPOZYCJA / BACKLOG PO REWANŻU]` *(zweryfikowane technicznie na `AoE2ScenarioParser 0.9.8` / `DE v1.59`, baza `v7.0.5` = `1066` triggerów)*  
+## Backlog Rozwojowy v7.1 — Pakiet „Wywiad, Front i Odciążenie” `[DONE / WDROŻONE w v7.2.0 / Etap R18]`
+**Status:** `[DONE / WDROŻONE]` *(zrealizowano w `v7.2.0 / Etap R18` dla wszystkich trzech wariantów `4P`, `3P`, `2P`; `1235` triggerów w `4P`, `1227` w `3P`, `1218` w `2P`, `7` zmiennych scenariusza)*  
 **Szacowany przyrost triggerów:** `+105..135` triggerów (łącznie `~1170–1200` triggerów, `+3..6` aktywnych pętli).
 
 ### Założenia techniczne i budżet faz timerów (wspólne dla v7.1):
@@ -633,6 +633,18 @@ Zaktualizuj `horda.md` oraz teksty w `populate_ingame_scenario_descriptions()` (
   - W `2P` dodatkowo `P3` staje się pasywnym Garnizonem Bramy Północnej (`NoneAi`, wzmocniony Zamek + 2 Wieże Strażnicze, brak TC/wieśniaków, cykl `733s / 300s`, limit `14`, triggery `06f_Ally_P3_North_*`), a `06f_Ally_Contain_Inside_Fortress` co `5s` pilnuje pozostawania garnizonów wewnątrz murów.
   - Przeskalowano składy fal, wyłomów, rajdów i garnizonów przez `horde_scale` (`1.00 / 0.78 / 0.58`), nagrody ekonomiczne przez `eco_reward_mult` (`1.00 / 1.25 / 1.50`), populację (`250 / 275 / 325`), dodatkowych wieśniaków startowych (`0 / +1 / +2`), `q2_shield_heal` (`400 / 300 / 220`), `boss_regen_per_3s` (`180 / 135 / 100`) oraz ograniczono rotację Szakali wyłącznie do żywych TC graczy ludzkich.
 - **Weryfikacja (`test_horde_scenario.py`):** Utrzymano 32 asercje dla `4P` (`09_Diff_*` ID `595..602`) i dodano 4 testy dla `3P` i `2P` (`TestMultiPlayerVariants3PAnd2P`).
+
+---
+
+## Plan Wdrożeniowy v7.2.0 (Etap R18 — Pakiet „Wywiad, Front i Odciążenie” dla `4P / 3P / 2P`) `[DONE / WDROŻONE]`
+
+- **Główne Uderzenie (`horde_config.py`, `horde_waves.py`):** Zarejestrowano zmienne scenariusza (`var_main_thrust`, `var_thrust_cancelled`, `var_courier_route`, `var_gate_tmp`, `var_gate_north`, `var_gate_center`, `var_gate_east`); od F5 do F14 na `-83s` (`w_sec - 83`) 1-tickowa kaskada `Chance` (`T_Canc < T1(33%) < T2(50%) < T3`) losuje zagrożoną bramę, puszcza flarę i baner `order=108`, a w chwili fali wysyła skalowany przez `horde_scale` i `scale_comp_for_level` koszyk posiłków (`B1: F5–6`, `B2: F7–10`, `B3: F11–14` — wyłącznie piechota/łucznicy/jazda bez Słoni, Moździerzy i Imamów), po czym `03_MT_PostSpawn_Reset` zeruje zmienne.
+- **Kurier Chana (`horde_config.py`, `horde_map.py`, `horde_waves.py`):** Zarejestrowano `RELIC_CART (1304)` jako 31. jednostkę `ENEMY_UNIT_REGISTRY` (`250 HP`, `Hero=1`, `speed=1.05`, pancerz `2/4`). Po `F5, F7, F9, F11, F13` (`w_sec + 47`) wóz jedzie 1 z 3 czystych tras (z flarami `0s / 60s / 120s`, timeout `220s`, `0` kolizji ze smyczami `P8`, `02e`, strefą Imama i wodą); przechwycenie daje `+200G / +200F` (`× eco_reward_mult`) dla `human_players` i ustawia `var_thrust_cancelled = 1` (anulując najbliższe Główne Uderzenie).
+- **Odciążenie Uwagi Graczy (`horde_quests.py`, `horde_waves.py`):**
+  - **Autopilot Kwatermistrza `P2` (`06d_P2_QM_Autopilot_T{1,2,3}`):** `timer=107`, przy bezczynności wypłaca `60%` pakietu Eko (zaokrąglone do `5`, bez naprawy murów) i uruchamia cooldown `240s`.
+  - **Alerty Przeciążenia Bramy (`06h_Gate_Alert_*`):** startery `5s / 7s / 9s` -> pętle `30s` (`count_units_into_variable` `P5–P8`) -> próg `35 / 28 / 22` (`4P / 3P / 2P`) -> SOS + flara + dźwięk + cooldown `60s`.
+  - **Ostatnia Reduta Cytadeli (`08a_Last_Stand_Citadel_40pct`):** jawne `SET 6000 HP` Feitorii w `01_Init` oraz podwójny warunek `object_hp(< 2400)` i `object_hp(> 0)` -> `+1000 HP` i `6x Halberdier + 6x Arbalester` na `(50..55, 151..152)` dla `citadel_owner`.
+- **Weryfikacja (`test_horde_scenario.py` — `39/39` OK, `ruff` — `All checks passed!`):** Dodano `TestR18IntelligenceFrontAndRelief` obejmujący wszystkie 3 warianty (`4P`, `3P`, `2P`).
 
 ---
 

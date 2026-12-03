@@ -9,6 +9,7 @@ from AoE2ScenarioParser.datasets.units import UnitInfo
 
 from horde_config import (
     BALANCE,
+    COURIER_ROUTES,
     FEITORIA_ID,
     FLAG_A_ID,
     FLAG_B_ID,
@@ -449,6 +450,8 @@ def build_map_and_entities(scenario, variant: VariantProfile | None = None) -> d
     pm = scenario.player_manager
 
     tm.triggers = []
+    if hasattr(tm, "variables"):
+        tm.variables = []
     um.units = [[] for _ in range(9)]
     mm.map_size = MAP_SIZE
 
@@ -660,9 +663,9 @@ def build_map_and_entities(scenario, variant: VariantProfile | None = None) -> d
     allied_citadel = grid.place_building(
         um, variant.citadel_owner, FEITORIA_ID, fortress_heart_pos[0], fortress_heart_pos[1], size_tiles=5, no_tree_margin=3
     )
+    grid.mark_no_trees(54, 152, radius=4)
     if PlayerId.FOUR in ally_players:
         grid.place_building(um, PlayerId.FOUR, BuildingInfo.MARKET.ID, 46, 148, size_tiles=4, no_tree_margin=2)
-        grid.mark_no_trees(54, 152, radius=4)
 
     s_g1_north = spawn_settlement_buildings(um, grid, PlayerId.FIVE, *s_coords["G1_North"], grade=1)
     s_g1_east  = spawn_settlement_buildings(um, grid, PlayerId.FIVE, *s_coords["G1_East"], grade=1)
@@ -775,6 +778,17 @@ def build_map_and_entities(scenario, variant: VariantProfile | None = None) -> d
     grid.place_building(um, PlayerId.GAIA, BuildingInfo.OUTPOST.ID, 50, 89, size_tiles=1, no_tree_margin=1)
     grid.place_unit(um, PlayerId.GAIA, TORCH_ID, 48, 90, no_tree_margin=0)
     grid.place_unit(um, PlayerId.GAIA, TORCH_ID, 52, 90, no_tree_margin=0)
+
+    for route_pts in COURIER_ROUTES.values():
+        for i in range(len(route_pts) - 1):
+            x1, y1 = route_pts[i]
+            x2, y2 = route_pts[i + 1]
+            steps = int(math.hypot(x2 - x1, y2 - y1) * 2) + 1
+            for k in range(steps + 1):
+                t = k / steps
+                rx = round(x1 + (x2 - x1) * t)
+                ry = round(y1 + (y2 - y1) * t)
+                grid.mark_no_trees(rx, ry, radius=2)
 
     north_breach_box = (75, 95, 80, 105)
     east_breach_box = (99, 137, 109, 142)

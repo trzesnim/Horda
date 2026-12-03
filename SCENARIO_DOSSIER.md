@@ -1,9 +1,9 @@
-# SCENARIO DOSSIER — Kroniki Rubieży: Horda i Ekspedycje (v7.1.0)
+# SCENARIO DOSSIER — Kroniki Rubieży: Horda i Ekspedycje (v7.2.0)
 
 - **Pliki wynikowe (warianty `4P`, `3P`, `2P`):**
-  - `4P` (`Kroniki_Rubiezy_Horda_Coop.aoe2scenario`): **`242 887` B**, **`1066` triggerów**, **`5350` obiektów startowych** (`P0=5142, P1=37, P2=18, P3=26, P4=39, P5=13, P6=12, P7=10, P8=53`), `09_Diff_*` ID `595..602`.
-  - `3P` (`Kroniki_Rubiezy_Horda_Coop_3P.aoe2scenario`): **`216 570` B**, **`1058` triggerów**, **`5225` obiektów startowych** (`P0=5029, P1=38, P2=41, P3=27, P4=2, P5=13, P6=12, P7=10, P8=53`), `09_Diff_*` ID `585..592`.
-  - `2P` (`Kroniki_Rubiezy_Horda_Coop_2P.aoe2scenario`): **`193 521` B**, **`1049` triggerów**, **`5057` obiektów startowych** (`P0=4871, P1=39, P2=42, P3=15, P4=2, P5=13, P6=12, P7=10, P8=53`), `09_Diff_*` ID `575..582`.
+  - `4P` (`Kroniki_Rubiezy_Horda_Coop.aoe2scenario`): **`268 041` B**, **`1235` triggerów**, **`7` zmiennych**, **`5350` obiektów startowych** (`P0=5142, P1=37, P2=18, P3=26, P4=39, P5=13, P6=12, P7=10, P8=53`), `09_Diff_*` ID `595..602`.
+  - `3P` (`Kroniki_Rubiezy_Horda_Coop_3P.aoe2scenario`): **`238 809` B**, **`1227` triggerów**, **`7` zmiennych**, **`5225` obiektów startowych** (`P0=5029, P1=38, P2=41, P3=27, P4=2, P5=13, P6=12, P7=10, P8=53`), `09_Diff_*` ID `585..592`.
+  - `2P` (`Kroniki_Rubiezy_Horda_Coop_2P.aoe2scenario`): **`214 053` B**, **`1218` triggerów**, **`7` zmiennych**, **`5057` obiektów startowych** (`P0=4871, P1=39, P2=42, P3=15, P4=2, P5=13, P6=12, P7=10, P8=53`), `09_Diff_*` ID `575..582`.
   - **Rozmiar mapy:** `200×200` (Olbrzymia) | **Horyzont rozgrywki:** 60–95 min *(Uwaga operacyjna: zapisywanie plików `.aoe2scenario` do `OUTPUT_SCENARIOS` podczas uruchamiania `test_horde_scenario.py` jest celowym mechanizmem auto-deployu do lokalnego katalogu gry autora)*
 - **Struktura drużyn (`4P / 3P / 2P`, `active_players=8`):**
   - `4P`: `P1–P4` Ludzie (`human=True`, `lock_civ=False`, `allied_victory=True`) vs `P5–P8` AI (`human=False`, `lock_civ=True`, `allied_victory=True`, zasoby startowe `0/0/0/0`).
@@ -19,11 +19,12 @@
   - **`07b_Boss_Elephant_Guard_Heal` (`enabled=False, looping=True`) / `07b_Boss_Elephants_Slain_Disable_Heal` (`enabled=False, looping=False`):** co `3s` leczy `FINAL_BOSS_HERO_ID` (`P8`) o **`+180 HP`**, dopóki w strefie bitwy **`(15, 85, 140, 185)`** żyje `≥1` `ELITE_BATTLE_ELEPHANT_ID` (`P8`); po wybiciu Żelaznych Słoni ze strefy `(15, 85, 140, 185)` (`timer=10` + `inverted=True`) wyłącza regenerację i ogłasza to na czacie z flarą `(104, 114)`
   - **`07c_Confirm_Boss_Spawned` (`enabled=False`):** warunek `objects_in_area` (`0..199`, `P8`, `FINAL_BOSS_HERO_ID`, `ObjectState.ALIVE`, `quantity=1`, bez inwersji) potwierdza fizyczną obecność żywego Chana na mapie i aktywuje `07d`
   - **`07d_Victory_Final_Boss_Defeated` (`enabled=False`, `order=99`):** po upływie `5s` od potwierdzenia i braku żywego `FINAL_BOSS_HERO_ID` (`P8`, `ObjectState.ALIVE`, `inverted=1`) na całej mapie `0..199` wyłącza pętlę leczenia gwardii, `07b_Boss_Elephants_Slain_Disable_Heal`, `00_Wave_Timer_Boss_Banner` i ogłasza `declare_victory` dla `P1–P4`
-- **Warunek porażki (`08_Defeat_Citadel_Lost`):** zniszczenie Cytadeli Sojuszu `P2` (`Feitoria` na `(54, 146)`) -> `declare_victory` dla `P5–P8`
+- **Warunek porażki (`08_Defeat_Citadel_Lost`) i Ostatnia Reduta (`08a_Last_Stand_Citadel_40pct`):** zniszczenie Cytadeli Sojuszu `citadel_owner` (`Feitoria` na `(54, 146)`, jawne `Operation.SET 6000 HP`) -> `declare_victory` dla `P5–P8`. Gdy HP Feitorii spadnie `< 2400` i `> 0`, jednorazowo odpala `08a_Last_Stand_Citadel_40pct`: alarm + flara `(54, 146)`, naprawa `+1000 HP` oraz odsiecz `6x Halberdier + 6x Arbalester` na `(50..55, 151..152)` dla `citadel_owner`.
 - **Interfejs panelu Celów (`Objectives`):**
   - `order=210..207`: **Skrót zasad `TL;DR` w oknie `Objectives`** (`00_TLDR_Modal_1_Cel` [`header=1, order=210`], `00_TLDR_Modal_2_Role` [`209`], `00_TLDR_Modal_3_Wyprawy` [`208`], `00_TLDR_Modal_4_Wrogowie` [`207`]) — `display_as_objective=1, display_on_screen=0, timer=999999` (widoczne po kliknięciu zakładki `Objectives`, bez zaśmiecania stałego HUD-u podczas rozgrywki; to samo `TL;DR` umieszczone też na początku zakładki `Hints`)
   - `order=110`: Zegar Fali (`00_Wave_Timer_UI_000..204`) — statyczne banery (`timer=999999`) przełączane co `30s` od `0:00` do `102:00` (`6120s`) oraz `00_Wave_Timer_Boss_Banner` aktywowany w `07a`; alerty na czacie na `-60s` przed każdą z Fal 1–14 i startem Endless (`102:00`) oraz dodatkowy alert `-30s` przed Falą 1 (`8:00`)
   - `order=109`: Poziom Trudności (`State_Diff_Lvl_M2..P2`, lokalizacja `(4,138)`) aktualizowany na żywo przez Sanktuarium Balansu
+  - `order=108`: Baner Wywiadu Głównego Uderzenia (`03_MT_Banner_{North,Center,East}`) aktywowany `-83s` przed falami `F5–F14` i gaszony po spawnie fali (lub po przechwyceniu Kuriera Chana)
   - `order=100..96`: Nagłówek Questów (`100`) i 4 Questy (`Q1=99`, `Q2=98`, `Q3=97`, `Q4=96` z etapami `Stage1 -> Stage2`)
   - `order=99` *(aktywowany w `07c`)*: Finałowy cel zgładzenia Wielkiego Chana Subotaia (`07d_Victory_Final_Boss_Defeated`)
   - `order=90..84`: Nagłówek Settlementów (`90`) i 6 Settlementów (`G1_N=89`, `G1_E=88`, `G2_S=87`, `G2_M=86`, `G3_N=85`, `G3_E=84`)
@@ -36,7 +37,7 @@
 - **System antykolizyjny generacji:** dwuwarstwowy rozkład obiektów (`occupied_tiles` dla budynków/wody/murów/drzew/jednostek oraz `no_tree_zones` wokół dróg, klifów, baz i stref spawnu); wygładzanie elewacji całej mapy gwarantuje $|\Delta h| \le 1$ między sąsiednimi kafelkami
 - **Bariera północna (`y=100`):** wzgórza (`flat_radius=4, height=3`) co `8` kratek dla `x=0, 8, ..., 104` z przerwą dla `72 <= x <= 84`; pas lasu `FOREST_PINE` na `(0..108, 95..105)`
 - **Bariera wschodnia (`x=104`):** wzgórza (`flat_radius=4, height=3`) co `8` kratek dla `y=100, 108, ..., 180` z przerwą dla `134 <= y <= 146`; pas lasu `FOREST_PINE` na `(99..109, 95..199)`
-- **Cytadela Sojuszu (`P2`):** `Feitoria` (`5×5`, ID `1021`) na `(54, 146)` z buforem bez drzew `r=3`; w `0:00` dostaje `+3000 HP` oraz `+20` `RES_BONUS_POP_CAP` (`id=32`) dla `P2`
+- **Cytadela Sojuszu (`citadel_owner`: `P2` w `4P`, `P4` w `3P`/`2P`):** `Feitoria` (`5×5`, ID `1021`) na `(54, 146)` z buforem bez drzew `r=3` oraz czystym placem `(54, 152)` (`r=4`); w `0:00` ma jawne `Operation.SET 6000 HP` oraz `+20` `RES_BONUS_POP_CAP` (`id=32`). Poniżej `40%` (`< 2400 HP` i `> 0 HP`) uruchamia `08a_Last_Stand_Citadel_40pct` (`+1000 HP`, `6x Halberdier + 6x Arbalester` na `(50..55, 151..152)`).
 - **Sanktuarium Balansu (`(4, 138)` — pełna izolacja na zachodniej krawędzi):** szczelna komnata `7×11` (`x=1..7, y=133..143`, wnętrze `x=2..6, y=134..142` `ROAD`, `elev=0`, strefa bez drzew `r=6`):
   - Szczelny obwód klifów `ROCK_CLIFF_ID` (`623`) na podłożu `DIRT_3` (bez luk: `x in {1,7}` dla `y=133..143` oraz `y in {133,143}` dla `x=1..7`); flaga górna `FLAG_A` `(4, 135)` + pochodnie `(3/5, 135)`; flaga dolna `FLAG_B` `(4, 141)` + pochodnie `(3/5, 141)`
   - W środku `(4, 138)` stoi Król `P1` (`9999 HP`, regeneracja `5000/min` ≈ `83.3 HP/s`) + stałe `MAP_REVEALER` dla `P1–P4` na `(4.5, 138.5)`
@@ -47,7 +48,7 @@
   - **Poziom 1 (`10:00–20:00`, odblokowany przez `06d_Unlock_Quartermaster_And_PoI1_10m` `timer=600`):** `06d_P2_QM_Mil_T1` = `4x Conquistador` `(52,149),(53,149),(55,149),(56,149)` + `1x Mangonel` `(54,150)` dla `P2`; `06d_P2_QM_Eco_T1` = `+125 Food, +125 Wood, +100 Gold` dla `P1–P4` (**bez naprawy murów**). Cooldown: `06d_P2_QM_Cooldown_T1_240s`.
   - **Poziom 2 (`20:00–30:00`, przełączany przez `06d_Upgrade_Quartermaster_Tier2_20m` `timer=1200`):** `06d_P2_QM_Mil_T2` = `4x Conquistador` `(52..53/55..56, 149)` + `2x Bombard Cannon` `(53/55, 150)`; `06d_P2_QM_Eco_T2` = `+200 F/W/G` dla `P1–P4` + naprawa Twierdzy (`0..110, 95..199`) i Muru `Q1` (`111..199, 183..187`) o **`+250 HP`**. Cooldown: `06d_P2_QM_Cooldown_T2_240s`.
   - **Poziom 3 (`od 30:00+`, przełączany przez `06d_Upgrade_Quartermaster_Tier3_30m` `timer=1800`):** `06d_P2_QM_Mil_T3` = `6x Elite Conquistador` `(51..53/55..57, 149)` + `2x Bombard Cannon` `(53/55, 150)` + `2x Siege Ram` `(52/56, 150)`; `06d_P2_QM_Eco_T3` = `+300 F/W/G` dla `P1–P4` + naprawa Twierdzy (`0..110, 95..199`) i Muru `Q1` (`111..199, 183..187`) o **`+500 HP`**. Cooldown: `06d_P2_QM_Cooldown_T3_240s`.
-  - **Wspólny czas odnowienia (`240s` / 4 minuty):** w każdym z 3 progów wybór flagi wyłącza obie flagi (`State_P2_QM_Ready` -> `06d_P2_QM_Cooldown_T*_240s` z `looping=True` i autodezaktywacją), a po `240s` resetuje licznik, przywraca gotowość, puszcza **flarę `(4, 164)` dla `P1–P4`**, odtwarza dźwięk `Play_Tribute_Received` dla `P2` i wysyła wyróżniony komunikat `[KWATERMISTRZ P2 - GOTOWY!]` na czacie.
+  - **Wspólny czas odnowienia (`240s` / 4 minuty) i Autopilot (`107s`):** w każdym z 3 progów wybór flagi wyłącza obie flagi + Autopilota (`State_P2_QM_Ready` -> `06d_P2_QM_Cooldown_T*_240s` z `looping=True` i autodezaktywacją), a po `240s` resetuje licznik, przywraca gotowość, puszcza **flarę `(4, 164)`**, odtwarza dźwięk `Play_Tribute_Received` i wysyła `[KWATERMISTRZ P2 - GOTOWY!]`. Przy bezczynności `107s` pętlowy `06d_P2_QM_Autopilot_T{1,2,3}` wypłaca awaryjne `60%` pakietu Eko (zaokrąglone do `5`, bez naprawy murów) i uruchamia cooldown `240s`.
 - **Zdarzenia Eksploracyjne na Mapie (`Map PoI`, `06e_PoI*`, promień detektora `r=3` — 100% rozłączne od wszystkich detektorów garnizonów):**
   - **PoI 1 — Opuszczony Obóz Inżynierów (`(30, 76)`, `enabled=False`, odblokowywany w `10:00` przez `06d_Unlock_Quartermaster_And_PoI1_10m`):** strefa bez drzew `r=4` przed lasem NW, `OUTPOST` `GAIA` na `(30, 75)` + `2x TORCH` `(28/32, 76)`; pierwszy odkrywca z `P1–P4` w `27..33, 73..79` otrzymuje `2x Capped Ram` `(29/31, 76)` + `2x Petard` `(29/31, 77)` oraz `+200W/+200G` dla wszystkich `P1–P4` (wzajemna dezaktywacja 4 triggerów)
   - **PoI 2 — Zaginiona Karawana (`(124, 178)`, `enabled=True`):** strefa bez drzew `r=4`, `DIRT_1` `r=3`, `GOLD_MINE` `GAIA` na `(124, 178)` + `2x TORCH` `(122/126, 178)`; pierwszy odkrywca w `121..127, 175..181` przyznaje `+350F/+350G` dla `P1–P4` oraz stawia `MAP_REVEALER` dla `P1–P4` nad `Q1 (154, 190)`
@@ -218,7 +219,7 @@
 | **`+1` (Trudny)** | `125%` (`+25%`) | `+15 HP` | `+2 Ataku` |
 | **`+2` (Ekstremalny)** | `150%` (`+50%`) | `+30 HP` | `+4 Ataku` |
 
-### 3. Pełny rejestr jednostek wroga (`ENEMY_UNIT_REGISTRY` — 30 jednostek)
+### 3. Pełny rejestr jednostek wroga (`ENEMY_UNIT_REGISTRY` — 31 jednostek)
 
 | ID | Nazwa w rejestrze | Bazowe HP | `scales_hp` | `hp_delta_down` | `attack_class` | `receives_mage_shield` | `mandatory_min_one` |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -252,6 +253,7 @@
 | `330` | Heavy Camel Rider | `140` | Tak | `21` | `4` (Melee) | Tak | Nie |
 | `556` | Elite Mameluke | `100` | Tak | `15` | `4` (Melee) | Tak | Nie |
 | `698` | Wielki Chan Subotai (Boss) | `4500` | **Nie** | `0` | **None** | **Nie** | **Tak** |
+| `1304` | Kurier Chana (`RELIC_CART`) | `250` | **Nie** | `0` | **None** | **Nie** | **Nie** |
 
 *(Wzór całkowitoliczbowy: `hp_delta_down = max(2, (base_hp * 15 + 50) // 100)`; gwarantuje zerowy dryf HP przy wielokrotnych zmianach poziomu trudności).*
 
@@ -358,3 +360,18 @@ Wnioski zebrane bezpośrednio z analizy powtórek `.aoe2record` z pierwszego pe�
 3. **Zdiagnozowane przyczyny OOS (`40:00`) i porażki (`62:21`) — naprawione w `v7.0.4`:**
    - **Desynchronizacja *Out of Sync* w `40:00` (`2400 s`):** kolizja w tej samej klatce czasowej jednoczesnego masowego `create_object` Fali 7 (`2400 s`) z pętlą eskalacji `04b` (`ATTR_HIT_POINTS`/`ATTR_ATTACK` co `300 s`, również na `2400 s`) oraz pętlą rozkazów ruchu `02e` (`15 s`, także na `2400 s`). Rozwiązano w `v7.0.4` przez przesunięcie fazowe `02e` na **`17 s`** oraz startów Biegów Eskalacji na **`+17 s`** (`1217 s`, `2117 s`, `3317 s`).
    - **Porażka drużyny w `62:21` (upadek Cytadeli po Fali 11):** trzy nakładające się źródła przeciążenia late-game: (a) zbyt ciasne fale F7–F11 co `5,5 min` po wyłomie północnym z `51:00` uniemożliwiające wyjście z kontratakiem na Settlementy, (b) błąd nakładających się pętli `04b + 04d + 04f` dający `+20 HP / +2 Atk` co `5` minut bez górnego limitu, (c) globalna tarcza Imama `+8/+8` obejmująca wszystkie fronty `P5–P8` oraz pancerne Moździerze `350+ HP` w Fali 11. Rozwiązano w `v7.0.4` przez rozrzedzenie F7–F14 (`40:30..92:00`, Endless co `600 s`), 2-minutowe alarmy wyłomów (`52:00`, `74:00`), rozłączną eskalację z twardym limitem `+67 HP / +9 Atk` w `65:30`, zawężenie pancerza Imama do kolumny `P7` (+ wzmocnienie leczenia w strefie do `+25 HP/3s`) oraz rebalans Moździerza do roli *Glass Cannon* (`70 HP`, `0/3` armor, brak skalowania HP, pociski `3.2`, przy zachowaniu pełnej liczebności `8` szt. w F11).
+
+---
+
+## G. Pakiet „Wywiad, Front i Odciążenie” (`v7.2.0` / Etap R18 — `4P / 3P / 2P`)
+
+- **Zmienne scenariusza (`7` szt.):** `var_main_thrust`, `var_thrust_cancelled`, `var_courier_route`, `var_gate_tmp`, `var_gate_north`, `var_gate_center`, `var_gate_east`.
+- **Główne Uderzenie (`setup_main_thrust_system`):**
+  - Zegary losowania `03_MT_W{05..14}_Roll_Clock` (`w_sec - 83`) wyzwalają 1-tickową kaskadę w kolejności ID `03_MT_Roll_Cancelled < 03_MT_Roll_North (33%) < 03_MT_Roll_Center (50%) < 03_MT_Roll_East (fallback)`.
+  - Wyświetla flarę nad wylosowaną bramą oraz baner `03_MT_Banner_*` (`order=108`), a w `w_sec` przez `03_MT_W*_Spawn_Clock` aktywuje 1 z 3 koszyków (`B1: F5–6` `10 Pike, 8 Xbow, 6 Kni`; `B2: F7–10` `14 Halb, 12 Arb, 8 Cav`; `B3: F11–14` `18 Halb, 14 Arb, 12 Pal` — bez Słoni, Moździerzy i Imamów, skalowanych `horde_scale` i `scale_comp_for_level`) i resetuje `var_main_thrust` / `var_thrust_cancelled` w `03_MT_PostSpawn_Reset`.
+- **Kurier Chana (`setup_khan_courier_system`):**
+  - `06g_Courier_W{05,07,09,11,13}_Start` (`w_sec + 47`) losuje 1 z 3 czystych tras `COURIER_ROUTES` (`(88,66)->(148,58)`, `(118,146)->(166,142)`, `(54,40)->(116,36)`, korytarze bez drzew `r=2`, `0` kolizji ze smyczami `P8`, strefami `02e`, strefą Imama i wodą) z rozkazem `task_object(MOVE, queue_action=1)` i flarami na starcie, w `60s` i `120s`.
+  - Rozstrzygnięcie w ścisłej kolejności ID `Reached < Timeout (220s) < Killed`: zabicie Kuriera ustawia `var_thrust_cancelled = 1`, gasi banery `03_MT_Banner_*` i przyznaje `+200G / +200F` (`× eco_reward_mult`) każdemu z `human_players`.
+- **Alerty Przeciążenia Bramy (`setup_gate_overload_alerts`):**
+  - Startery `5s` (Północ), `7s` (Centralna), `9s` (Wschodnia) uruchamiają pętle `06h_Gate_Alert_*_Count_30s` (`timer=30`, zliczanie `P5–P8` przez `count_units_into_variable`); przekroczenie progu `gate_alert_threshold` (`4P: 35`, `3P: 28`, `2P: 22`) odpala `Fire` (flara + dźwięk + SOS) i cooldown `60s`.
+- **Autopilot `QM P2` (`06d_P2_QM_Autopilot_T{1,2,3}`, `timer=107`, `60%` pakietu Eko) oraz Ostatnia Reduta Cytadeli (`08a_Last_Stand_Citadel_40pct` przy `< 2400 HP` i `> 0 HP` -> `+1000 HP` i `6x Halberdier + 6x Arbalester`).** (`07a` gasi przy wejściu do finału wszystkie triggery `main_thrust_triggers` i `courier_triggers`).

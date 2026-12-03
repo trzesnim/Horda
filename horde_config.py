@@ -104,6 +104,9 @@ ELITE_BATTLE_ELEPHANT_ID = 1134
 HUSSAR_ID = 441
 
 
+COURIER_UNIT_ID = UnitInfo.RELIC_CART.ID
+
+
 TERRAIN_WATER = 1
 
 
@@ -450,6 +453,7 @@ class VariantProfile:
     boss_regen_per_3s: int
     p4_citadel_guard_cap: int = 0
     p3_north_guard_cap: int = 0
+    gate_alert_threshold: int = 35
 
 
 VARIANT_PROFILES: dict[int, VariantProfile] = {
@@ -469,6 +473,7 @@ VARIANT_PROFILES: dict[int, VariantProfile] = {
         boss_regen_per_3s=180,
         p4_citadel_guard_cap=0,
         p3_north_guard_cap=0,
+        gate_alert_threshold=35,
     ),
     3: VariantProfile(
         player_count=3,
@@ -486,6 +491,7 @@ VARIANT_PROFILES: dict[int, VariantProfile] = {
         boss_regen_per_3s=135,
         p4_citadel_guard_cap=12,
         p3_north_guard_cap=0,
+        gate_alert_threshold=28,
     ),
     2: VariantProfile(
         player_count=2,
@@ -503,6 +509,7 @@ VARIANT_PROFILES: dict[int, VariantProfile] = {
         boss_regen_per_3s=100,
         p4_citadel_guard_cap=10,
         p3_north_guard_cap=14,
+        gate_alert_threshold=22,
     ),
 }
 
@@ -532,6 +539,13 @@ def populate_ingame_scenario_descriptions(scenario, variant: VariantProfile | No
     qm_t1_g = scale_eco_reward(100, variant.eco_reward_mult)
     qm_t2_res = scale_eco_reward(200, variant.eco_reward_mult)
     qm_t3_res = scale_eco_reward(300, variant.eco_reward_mult)
+    qm_auto_t1_f = scale_eco_reward(qm_t1_f, 0.6)
+    qm_auto_t1_w = scale_eco_reward(qm_t1_w, 0.6)
+    qm_auto_t1_g = scale_eco_reward(qm_t1_g, 0.6)
+    qm_auto_t2_res = scale_eco_reward(qm_t2_res, 0.6)
+    qm_auto_t3_res = scale_eco_reward(qm_t3_res, 0.6)
+    courier_gold = scale_eco_reward(BALANCE["courier_reward_gold"], variant.eco_reward_mult)
+    courier_food = scale_eco_reward(BALANCE["courier_reward_food"], variant.eco_reward_mult)
     poi1_res = scale_eco_reward(200, variant.eco_reward_mult)
     poi2_res = scale_eco_reward(350, variant.eco_reward_mult)
     poi3_res = scale_eco_reward(150, variant.eco_reward_mult)
@@ -572,8 +586,8 @@ def populate_ingame_scenario_descriptions(scenario, variant: VariantProfile | No
 
     tldr_block = (
         "TL;DR (NAJWAZNIEJSZE ZASADY W 30 SEKUND):\n"
-        f"- CEL GRY: Bron Cytadeli ({citadel_label}) w sercu bazy (54, 146) - jej utrata to natychmiastowa porazka wszystkich! Wyjdz za mury, zniszcz 6 Twierdz Hordy (G1-G3), a po 60s na powrot armii zgladz Wielkiego Chana Subotaia (4500 HP) przed Brama Centralna.\n"
-        f"- USTAWIENIA I FALE: {setup_lobby_line[2:]} 14 fal od 8:30 do 92:00 (od F7 rozrzedzone co 6-8 min; potem Endless co 10 min od 102:00) - zegar do kolejnej fali i poziom trudnosci sa zawsze na gorze Objectives (a skrot zasad w zakladce Objectives!).\n"
+        f"- CEL GRY: Bron Cytadeli ({citadel_label}, 6000 HP; ponizej 40% HP uruchamia Ostatnia Redute +1000 HP i 12 obroncow!) w sercu bazy (54, 146) - jej utrata to natychmiastowa porazka wszystkich! Wyjdz za mury, zniszcz 6 Twierdz Hordy (G1-G3), a po 60s na powrot armii zgladz Wielkiego Chana Subotaia (4500 HP) przed Brama Centralna.\n"
+        f"- USTAWIENIA I FALE: {setup_lobby_line[2:]} 14 fal od 8:30 do 92:00 (od F7 rozrzedzone co 6-8 min; potem Endless co 10 min od 102:00). Od F5 do F14 na -83s przed fala losuje sie GLOWNE UDERZENIE (flara + baner w Objectives), a po F5/F7/F9/F11/F13 wyjezdza KURIER CHANA (przechwycenie anuluje Glowne Uderzenie!). Przy {variant.gate_alert_threshold}+ wrogach pod brama wlacza sie alarm SOS.\n"
         f"- ROLE GRACZY ({variant.player_count}P Co-op):\n"
         f"{roles_tldr}"
         "- WYPRAWY (SETTLEMENTY I QUESTY): Zburzenie kazdego Settlementu (G1-G3) daje surowce i na stale wylacza jego fale oraz jednostki specjalne (wywolujac jeden kontratak i Furie). Questy (Q1-Q4) daja potezne perki calej druzynie (Q1: mur i handel; Q2: rozbij 2 Baszty Bombardowe by zdjac tarcze Uniwersytetu -> bonus strzelcow/jazdy; Q3: staly dochod co 1 min; Q4: przetrwaj 30s odwetu -> +30% HP/pancerz i Wielki Klasztor).\n"
@@ -581,7 +595,7 @@ def populate_ingame_scenario_descriptions(scenario, variant: VariantProfile | No
     )
 
     instructions_text = (
-        f"KRONIKI RUBIEZY: HORDA I EKSPEDYCJE (v7.1.0 - {variant.player_count}P Co-op)\n\n"
+        f"KRONIKI RUBIEZY: HORDA I EKSPEDYCJE (v7.2.0 - {variant.player_count}P Co-op)\n\n"
         f"{tldr_block}"
         "USTAWIENIA LOBBY I STARTU:\n"
         f"{setup_lobby_line}\n"
@@ -600,10 +614,15 @@ def populate_ingame_scenario_descriptions(scenario, variant: VariantProfile | No
         "  * Poziom +2 (Ekstremalny): +50% fal, +30 HP, +4 Ataku wroga.\n"
         "- Po kazdej zmianie Krol jest automatycznie zatrzymywany i wraca na srodek (4, 138) (zmiana trudnosci jest dostepna w kazdym momencie gry, bez blokad).\n\n"
         "POSTERUNEK KWATERMISTRZA P2 (Wspolrzedne 4, 164 na zachodniej krawedzi mapy - pelna izolacja, odblokowywany w 10:00):\n"
-        "- Gracz 2 (Czerwony) posiada Kwatermistrza (Krola P2 na 4, 164) w zamknietej komnacie 5x9 (x=2..6, y=160..168) z dwiema roznymi flagami rozkazow (odblokowanie w 10:00 po Fali 1, wspolny cooldown 240s / 4 min; dziala wylacznie po wejsciu Krolem P2 na flage):\n"
-        f"  * Poziom 1 (10:00-20:00 - Maly Bonus): Flaga Polnocna (4, 161) = 4x Konkwistador + 1x Mangonel wokol (54, 149); Flaga Poludniowa (4, 167) = +{qm_t1_f} Zywnosci/+{qm_t1_w} Drewna/+{qm_t1_g} Zlota dla kazdego {human_tag} (bez naprawy murow).\n"
-        f"  * Poziom 2 (20:00-30:00 - Sredni Bonus): Flaga Polnocna (4, 161) = 4x Konkwistador + 2x Kolubryna; Flaga Poludniowa (4, 167) = +{qm_t2_res} F/W/G dla kazdego {human_tag} oraz naprawa Twierdzy i Muru Handlowego Q1 (+250 HP).\n"
-        f"  * Poziom 3 (od 30:00+ - Duzy Bonus): Flaga Polnocna (4, 161) = 6x Elitarny Konkwistador + 2x Kolubryna + 2x Taran Oblezniczy; Flaga Poludniowa (4, 167) = +{qm_t3_res} F/W/G dla kazdego {human_tag} oraz naprawa Twierdzy i Muru Handlowego Q1 (+500 HP).\n\n"
+        "- Gracz 2 (Czerwony) posiada Kwatermistrza (Krola P2 na 4, 164) w zamknietej komnacie 5x9 (x=2..6, y=160..168) z dwiema roznymi flagami rozkazow (odblokowanie w 10:00 po Fali 1, wspolny cooldown 240s / 4 min; dziala po wejsciu Krolem P2 na flage; przy bezczynnosci 107s Autopilot wysyla awaryjnie 60% pakietu Eko bez naprawy murow):\n"
+        f"  * Poziom 1 (10:00-20:00 - Maly Bonus): Flaga Polnocna (4, 161) = 4x Konkwistador + 1x Mangonel wokol (54, 149); Flaga Poludniowa (4, 167) = +{qm_t1_f}F/+{qm_t1_w}W/+{qm_t1_g}G dla kazdego {human_tag} (Autopilot: +{qm_auto_t1_f}F/+{qm_auto_t1_w}W/+{qm_auto_t1_g}G).\n"
+        f"  * Poziom 2 (20:00-30:00 - Sredni Bonus): Flaga Polnocna (4, 161) = 4x Konkwistador + 2x Kolubryna; Flaga Poludniowa (4, 167) = +{qm_t2_res} F/W/G dla kazdego {human_tag} + naprawa murow (+250 HP) (Autopilot: +{qm_auto_t2_res} F/W/G).\n"
+        f"  * Poziom 3 (od 30:00+ - Duzy Bonus): Flaga Polnocna (4, 161) = 6x Elitarny Konkwistador + 2x Kolubryna + 2x Taran Oblezniczy; Flaga Poludniowa (4, 167) = +{qm_t3_res} F/W/G dla kazdego {human_tag} + naprawa murow (+500 HP) (Autopilot: +{qm_auto_t3_res} F/W/G).\n\n"
+        "WYWIAD FRONTU, KURIER CHANA I ODCIĄŻENIE UWAGI (v7.2.0):\n"
+        "- GLOWNE UDERZENIE (Fale 5-14): dokladnie 83s przed kazda fala zwiad wykrywa i losuje 1 z 3 bram (Polnoc, Centrum, Wschod), puszczajac flare i baner w Objectives; w momencie fali na te brame idzie dodatkowy koszyk posilkow piechoty, lucznikow i jazdy (bez dodatkowych Sloni, Mozdzierzy i Imamow).\n"
+        f"- KURIER CHANA (47s po F5, F7, F9, F11 i F13): opancerzony woz Relic Cart P8 (250 HP, pancerz 2/4, szybkosc 1.05, status bohatera) rusza jedna z 3 czystych tras z flarami na starcie, w 60s i 120s. Zniszczenie go w 3 minuty daje kazdemu {human_tag} +{courier_gold}G/+{courier_food}F i ANULUJE najblizsze Glowne Uderzenie!\n"
+        f"- ALERTY PRZECIAZENIA BRAMY: niezalezne czujniki na 3 bramach alarmuja flara i dzwiekiem przy >= {variant.gate_alert_threshold} jednostkach wroga P5-P8 w sektorze (cooldown 60s).\n"
+        "- OSTATNIA REDUTA CYTADELI: Feitoria ma jawne 6000 HP; gdy spadnie ponizej 40% (< 2400 HP, > 0), jednorazowo naprawia sie o +1000 HP i przyzywa Gwardie Cytadeli (6x Halabardnik + 6x Arbalester).\n\n"
         "SZLAK HANDLOWY I PLAC GRACZY (Lewy dolny rog mapy x=2..24, y=176..198):\n"
         "- W lewym dolnym rogu bazy znajduje sie duzy, czysty Plac pod Targowiska graczy.\n"
         "- Zburzenie Q1 (Karawanseraj) stawia pojedyncze Targowisko sojusznicze w prawym rogu (195, 194) oraz buduje Kamienny Mur Obronny na y=186 (z 2-kratkowymi otworami wypadowymi na x=122..123 i x=170..171 oslonietych Basztami na y=184)!\n\n"
@@ -628,7 +647,8 @@ def populate_ingame_scenario_descriptions(scenario, variant: VariantProfile | No
         "4. Mozdzierz Oblezniczy (Onager P6 - Glass Cannon): 70 HP (nie skaluje HP!), pancerz 0/3, szybkosc 0.58, 21 zasiegu, spowolniony lot pocisku (3.2), wybuch co 10s, MARTWA STREFA 6 kratek. Pociski maja Blast Attack Level = 2 (nie scinaja drzew wokol bram).\n"
         "5. Snajperzy (Janczarzy P6): 90 HP, 19 zasiegu, ~107 dmg w 1 cel.\n"
         "6. Berserkerzy i Kamikaze (P5): Szybkie jednostki szturmowe o zerowym pancerzu na strzaly.\n"
-        f"7. Wielki Chan Subotai (P8 - Finalowy Boss): 4500 HP, 45 ataku, 8/10 pancerza, szybkosc 0.85. Po upadku 6 Settlementow wylacza sie aura Imama, morale Hordy slabnie (-42 HP, -4 ataku dla P8), a gracze dostaja 60s na przegrupowanie, po czym Boss pojawia sie z eskorta P8 na (116, 114), Arcymagami P7 na (118, 122) oraz skrzydlami na Brame Polnocna (68, 60 -> 48, 136) i Wschodnia (116, 162 -> 68, 152). Dopoki w strefie bitwy (15..140, 85..185) zyje choc 1 Zelazny Slon P8, Chan odzyskuje +{variant.boss_regen_per_3s} HP co 3s - wybij najpierw gwardie sloni lub skup caly ogien na Chanie!\n"
+        "7. Kurier Chana (Woz Relic Cart P8 - Cel Dywersyjny): 250 HP, pancerz 2/4, szybkosc 1.05, status bohatera. Rusza 47s po F5/F7/F9/F11/F13 z flarami trasy; zabicie go daje surowce i anuluje nastepne Glowne Uderzenie!\n"
+        f"8. Wielki Chan Subotai (P8 - Finalowy Boss): 4500 HP, 45 ataku, 8/10 pancerza, szybkosc 0.85. Po upadku 6 Settlementow wylacza sie aura Imama, morale Hordy slabnie (-42 HP, -4 ataku dla P8), a gracze dostaja 60s na przegrupowanie, po czym Boss pojawia sie z eskorta P8 na (116, 114), Arcymagami P7 na (118, 122) oraz skrzydlami na Brame Polnocna (68, 60 -> 48, 136) i Wschodnia (116, 162 -> 68, 152). Dopoki w strefie bitwy (15..140, 85..185) zyje choc 1 Zelazny Slon P8, Chan odzyskuje +{variant.boss_regen_per_3s} HP co 3s - wybij najpierw gwardie sloni lub skup caly ogien na Chanie!\n"
     )
 
     scouts_text = (
@@ -792,6 +812,23 @@ BALANCE = {
     "final_boss_speed": 0.85,
     "final_boss_fury_relief_hp": 42,
     "final_boss_fury_relief_atk": 4,
+
+    "citadel_hp": 6000,
+    "citadel_last_stand_hp": 2400,
+    "citadel_last_stand_heal": 1000,
+    "main_thrust_lead_sec": 83,
+    "courier_delay_sec": 47,
+    "courier_hp": 250,
+    "courier_speed": 1.05,
+    "courier_melee_armor": 2,
+    "courier_pierce_armor": 4,
+    "courier_timeout_sec": 220,
+    "courier_reward_gold": 200,
+    "courier_reward_food": 200,
+    "qm_autopilot_sec": 107,
+    "qm_autopilot_pct": 60,
+    "gate_alert_interval_sec": 30,
+    "gate_alert_cooldown_sec": 60,
 }
 
 
@@ -956,6 +993,42 @@ ENEMY_UNIT_REGISTRY: dict[int, EnemyUnitSpec] = {
         is_ranged=True,
         scales_atk=False,
     ),
+    COURIER_UNIT_ID: EnemyUnitSpec(
+        unit_id=COURIER_UNIT_ID,
+        name="Kurier Chana",
+        base_hp=250,
+        attack_class=None,
+        scales_hp=False,
+        receives_mage_shield=False,
+        mandatory_min_one=False,
+        scales_atk=False,
+    ),
+}
+
+
+MAIN_THRUST_BASKETS: dict[str, list[tuple[int, int]]] = {
+    "B1": [
+        (UnitInfo.PIKEMAN.ID, 10),
+        (UnitInfo.CROSSBOWMAN.ID, 8),
+        (UnitInfo.KNIGHT.ID, 6),
+    ],
+    "B2": [
+        (UnitInfo.HALBERDIER.ID, 14),
+        (UnitInfo.ARBALESTER.ID, 12),
+        (UnitInfo.CAVALIER.ID, 8),
+    ],
+    "B3": [
+        (UnitInfo.HALBERDIER.ID, 18),
+        (UnitInfo.ARBALESTER.ID, 14),
+        (UnitInfo.PALADIN.ID, 12),
+    ],
+}
+
+
+COURIER_ROUTES: dict[int, list[tuple[int, int]]] = {
+    1: [(88, 66), (112, 72), (122, 62), (132, 52), (148, 58)],
+    2: [(118, 146), (118, 162), (138, 164), (160, 164), (166, 142)],
+    3: [(54, 40), (74, 38), (84, 30), (105, 34), (116, 36)],
 }
 
 

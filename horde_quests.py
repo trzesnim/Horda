@@ -2,6 +2,7 @@ from AoE2ScenarioParser.datasets.buildings import BuildingInfo
 from AoE2ScenarioParser.datasets.players import PlayerId
 from AoE2ScenarioParser.datasets.trigger_lists import (
     ActionType,
+    Comparison,
     ObjectState,
     ObjectType,
     Operation,
@@ -19,6 +20,7 @@ from horde_config import (
     BALANCE,
     ELITE_BATTLE_ELEPHANT_ID,
     ENEMY_UNIT_REGISTRY,
+    FEITORIA_ID,
     FINAL_BOSS_HERO_ID,
     FLARE_UNIT_ID,
     IMAM_UNIT_ID,
@@ -52,6 +54,9 @@ from horde_waves import (
     scale_comp_by_factor,
     send_highlight_chat,
     set_as_objective,
+    setup_gate_overload_alerts,
+    setup_khan_courier_system,
+    setup_main_thrust_system,
 )
 
 
@@ -109,14 +114,14 @@ def setup_wave_countdown_timer(tm, ctx: dict | None = None) -> tuple[list, objec
     p_count = variant.player_count if variant is not None else 4
 
     if p_count == 4:
-        tldr_cel = "[TL;DR - ZASADY W 30 SEKUND] Bron Cytadeli P2 (54,146) - jej utrata to natychmiastowa porazka! Wyjdz za mury, zniszcz 6 Twierdz Hordy (G1-G3), a po 60s na koniec zgladz Wielkiego Chana Subotaia (4500 HP) przed Brama Centralna."
-        tldr_role = "ROLE GRACZY: P1 (Niebieski) = Brama Centralna + Krol w Sanktuarium (4,138) zmieniajacy trudnosc (-2..+2). P2 (Czerwony) = Cytadela, handel, obrona chlopow przed Szakalami + Krol-Kwatermistrz (4,164) dajacy od 10:00 co 4 min rosnace wsparcie (10-20m Male, 20-30m Srednie, 30m+ Duze). P3 (Zielony) = Brama Polnocna (w 52:00 alarm 2 min, w 54:00 wylom w lesie!). P4 (Zolty) = Brama Wschodnia (w 74:00 alarm 2 min, w 76:00 wylom!) + szlak handlowy."
+        tldr_cel = "[TL;DR - ZASADY W 30 SEKUND] Bron Cytadeli P2 (54,146; 6000 HP, ponizej 40% Ostatnia Reduta +1000 HP i 12 obroncow!) - jej utrata to porazka! Wyjdz za mury, zniszcz 6 Twierdz Hordy (G1-G3), a po 60s zgladz Wielkiego Chana Subotaia (4500 HP) przed Brama Centralna."
+        tldr_role = "ROLE GRACZY: P1 (Niebieski) = Brama Centralna + Krol w Sanktuarium (4,138) (-2..+2). P2 (Czerwony) = Cytadela, handel, obrona chlopow przed Szakalami + Kwatermistrz (4,164) od 10:00 co 4 min (Autopilot po 107s daje 60% Eko). P3 (Zielony) = Brama Polnocna (52:00 alarm, 54:00 wylom!). P4 (Zolty) = Brama Wschodnia (74:00 alarm, 76:00 wylom!) + szlak handlowy."
     elif p_count == 3:
-        tldr_cel = "[TL;DR - ZASADY W 30 SEKUND] Bron Cytadeli Sojusznika P4 (54,146) - jej utrata to natychmiastowa porazka! Wyjdz za mury, zniszcz 6 Twierdz Hordy (G1-G3), a po 60s na koniec zgladz Wielkiego Chana Subotaia (4500 HP) przed Brama Centralna."
-        tldr_role = "ROLE GRACZY (3P): P1 (Niebieski) = Centrum (76,124), Brama Centralna + Krol w Sanktuarium (4,138) zmieniajacy trudnosc (-2..+2). P2 (Czerwony) = Wschod (76,166), Brama Wschodnia, Mur Handlowy Q1, handel + Kwatermistrz (4,164) od 10:00 co 4 min. P3 (Zielony) = Polnoc (32,122), Brama Polnocna (52:00 alarm 2 min, 54:00 wylom!). P4 (Zolty - Pasywne AI) = Straz Cytadeli (limit 12) + Targowisko (46,148)."
+        tldr_cel = "[TL;DR - ZASADY W 30 SEKUND] Bron Cytadeli Sojusznika P4 (54,146; 6000 HP, ponizej 40% Ostatnia Reduta +1000 HP i 12 obroncow!) - jej utrata to porazka! Wyjdz za mury, zniszcz 6 Twierdz Hordy (G1-G3), a po 60s zgladz Wielkiego Chana Subotaia (4500 HP) przed Brama Centralna."
+        tldr_role = "ROLE GRACZY (3P): P1 (Niebieski) = Centrum (76,124), Brama Centralna + Sanktuarium (4,138) (-2..+2). P2 (Czerwony) = Wschod (76,166), Brama Wschodnia, Mur Q1, handel + Kwatermistrz (4,164) od 10:00 co 4 min (Autopilot 107s = 60% Eko). P3 (Zielony) = Polnoc (32,122), Brama Polnocna (52:00 alarm, 54:00 wylom!) + Q2. P4 (Zolty - Pasywne AI) = Straz Cytadeli (limit 12) + Market (46,148)."
     else:
-        tldr_cel = "[TL;DR - ZASADY W 30 SEKUND] Bron Cytadeli Sojusznika P4 (54,146) - jej utrata to natychmiastowa porazka! Wyjdz za mury, zniszcz 6 Twierdz Hordy (G1-G3), a po 60s na koniec zgladz Wielkiego Chana Subotaia (4500 HP) przed Brama Centralna."
-        tldr_role = "ROLE GRACZY (2P): P1 (Niebieski) = Centrum (76,124), Brama Centralna + wsparcie Polnocy + Krol w Sanktuarium (4,138). P2 (Czerwony) = Wschod (76,166), Brama Wschodnia, Mur Handlowy Q1, handel + Kwatermistrz (4,164) od 10:00 co 4 min. P3 (Zielony - Pasywne AI) = Garnizon Bramy Polnocnej (Zamek 48,110 + 2 Wieze, limit 14). P4 (Zolty - Pasywne AI) = Straz Cytadeli (limit 10) + Targowisko (46,148)."
+        tldr_cel = "[TL;DR - ZASADY W 30 SEKUND] Bron Cytadeli Sojusznika P4 (54,146; 6000 HP, ponizej 40% Ostatnia Reduta +1000 HP i 12 obroncow!) - jej utrata to porazka! Wyjdz za mury, zniszcz 6 Twierdz Hordy (G1-G3), a po 60s zgladz Wielkiego Chana Subotaia (4500 HP) przed Brama Centralna."
+        tldr_role = "ROLE GRACZY (2P): P1 (Niebieski) = Centrum (76,124), Brama Centralna + wsparcie Polnocy + Sanktuarium (4,138). P2 (Czerwony) = Wschod (76,166), Brama Wschodnia, Mur Q1, handel + Kwatermistrz (4,164) od 10:00 co 4 min (Autopilot 107s = 60% Eko). P3 (Zielony - Pasywne AI) = Garnizon Polnocny (Zamek 48,110 + 2 Wieze, limit 14). P4 (Zolty - Pasywne AI) = Straz Cytadeli (limit 10) + Market (46,148)."
 
     tldr_modal_defs = [
         ("00_TLDR_Modal_1_Cel", 210, True, tldr_cel),
@@ -125,13 +130,13 @@ def setup_wave_countdown_timer(tm, ctx: dict | None = None) -> tuple[list, objec
             "00_TLDR_Modal_3_Wyprawy",
             208,
             False,
-            "WYPRAWY (OBOZY I QUESTY): Zburzenie kazdego Settlementu (G1-G3) daje surowce i NA STALE wylacza jego fale oraz jednostki specjalne (wywolujac 1 kontratak i Furie). Questy (Q1-Q4) daja stale bonusy calej druzynie (w Q2 zniszcz najpierw 2 Baszty Bombardowe, by wylaczyc tarcze leczaca Uniwersytet!).",
+            "WYPRAWY I WYWIAD: Od F5-F14 na -83s przed fala losuje sie GLOWNE UDERZENIE (flara + baner), a po F5/F7/F9/F11/F13 jedzie KURIER CHANA (przechwycenie w 3 min anuluje Glowne Uderzenie!). Zburzenie Settlementu (G1-G3) daje surowce i wylacza jego fale/jednostki; Questy (Q1-Q4) daja stale bonusy (w Q2 rozbij 2 Baszty Bombardowe!).",
         ),
         (
             "00_TLDR_Modal_4_Wrogowie",
             207,
             False,
-            "PRIORYTETY W WALCE: (1) Zabijaj w pierwszej kolejnosci Arcymaga/Imama przed Brama Centralna - naklada na kolumne P7 tarcze +8/+8 pancerza i leczy wrogow (+25 HP/3s)! (2) Chron wiesniakow pod TC przed szybkimi Szakalami (7 ataku)! (3) Nie buduj na polanach spawnu Hordy przed bramami (fala niszczy tam budynki).",
+            "PRIORYTETY W WALCE: (1) Zabijaj najpierw Arcymaga/Imama przed Brama Centralna (+8/+8 pancerza P7 i leczenie +25 HP/3s)! (2) Chron wiesniakow pod TC przed Szakalami (7 ataku)! (3) Reaguj na alerty SOS bram i nie buduj na polanach spawnu Hordy przed bramami.",
         ),
     ]
     for m_name, m_order, m_header, m_text in tldr_modal_defs:
@@ -615,6 +620,9 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
     )
 
     setup_allied_passive_garrisons(tm, variant, human_players)
+    setup_main_thrust_system(tm, ctx)
+    setup_khan_courier_system(tm, ctx)
+    setup_gate_overload_alerts(tm, ctx)
 
     # ==============================================================================
     # 10. LOGIKA 4 QUESTÓW (POJEDYNCZE TARGOWISKO W PRAWYM ROGU + 10-KRATKOWY SZLAK)
@@ -937,11 +945,13 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
         t_cd = tm.add_trigger(f"06d_P2_QM_Cooldown_{tier_tag}_240s", enabled=False, looping=True)
         t_mil = tm.add_trigger(f"06d_P2_QM_Mil_{tier_tag}", enabled=False, looping=True)
         t_eco = tm.add_trigger(f"06d_P2_QM_Eco_{tier_tag}", enabled=False, looping=True)
+        t_auto = tm.add_trigger(f"06d_P2_QM_Autopilot_{tier_tag}", enabled=False, looping=True)
 
         safe_call(t_cd.new_condition.timer, timer=240)
         safe_call(t_cd.new_effect.activate_trigger, trigger_id=t_qm_ready.trigger_id)
         safe_call(t_cd.new_effect.activate_trigger, trigger_id=t_mil.trigger_id)
         safe_call(t_cd.new_effect.activate_trigger, trigger_id=t_eco.trigger_id)
+        safe_call(t_cd.new_effect.activate_trigger, trigger_id=t_auto.trigger_id)
         safe_call(
             t_cd.new_effect.play_sound,
             source_player=qm_owner,
@@ -996,6 +1006,7 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
             safe_call(trig.new_effect.deactivate_trigger, trigger_id=t_qm_ready.trigger_id)
             safe_call(trig.new_effect.deactivate_trigger, trigger_id=t_mil.trigger_id)
             safe_call(trig.new_effect.deactivate_trigger, trigger_id=t_eco.trigger_id)
+            safe_call(trig.new_effect.deactivate_trigger, trigger_id=t_auto.trigger_id)
             safe_call(trig.new_effect.activate_trigger, trigger_id=t_cd.trigger_id)
 
         wire_king_reset_and_lock(t_mil, mil_x, mil_y)
@@ -1041,13 +1052,32 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
         send_highlight_chat(t_eco, "<YELLOW>", eco_msg, flare_x=54, flare_y=149, recipients=human_players)
         lock_to_cooldown(t_eco)
 
-        return t_cd, t_mil, t_eco
+        safe_call(t_auto.new_condition.timer, timer=BALANCE["qm_autopilot_sec"])
+        auto_mult = BALANCE["qm_autopilot_pct"] / 100.0
+        auto_f = scale_eco_reward(f_amt, auto_mult)
+        auto_w = scale_eco_reward(w_amt, auto_mult)
+        auto_g = scale_eco_reward(g_amt, auto_mult)
+        for h_p in human_players:
+            add_player_resource(t_auto, h_p, RES_FOOD, auto_f)
+            add_player_resource(t_auto, h_p, RES_WOOD, auto_w)
+            add_player_resource(t_auto, h_p, RES_GOLD, auto_g)
+        send_highlight_chat(
+            t_auto,
+            "<YELLOW>",
+            f"[KWATERMISTRZ - AUTOPILOT] Wysłano awaryjne 60% konwoju surowców (+{auto_f}F/+{auto_w}W/+{auto_g}G; ręczny wybór daje 100% lub wojsko!).",
+            flare_x=qm_cx,
+            flare_y=qm_cy,
+            recipients=human_players,
+        )
+        lock_to_cooldown(t_auto)
+
+        return t_cd, t_mil, t_eco, t_auto
 
     t1_f, t1_w, t1_g = scale_eco_reward(125, eco_mult), scale_eco_reward(125, eco_mult), scale_eco_reward(100, eco_mult)
     t2_res = scale_eco_reward(200, eco_mult)
     t3_res = scale_eco_reward(300, eco_mult)
 
-    t_qm_cd_t1, t_qm_mil_t1, t_qm_eco_t1 = build_quartermaster_tier(
+    t_qm_cd_t1, t_qm_mil_t1, t_qm_eco_t1, t_qm_auto_t1 = build_quartermaster_tier(
         tier_tag="T1",
         mil_units=[
             (UnitInfo.CONQUISTADOR.ID, 52, 149),
@@ -1062,7 +1092,7 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
         eco_msg=f"[KWATERMISTRZ P2 - MAŁY BONUS] Czerwony wysłał mały konwój (+{t1_f} Żywności, +{t1_w} Drewna, +{t1_g} Złota dla każdego)! Odnowienie: 4 min.",
     )
 
-    t_qm_cd_t2, t_qm_mil_t2, t_qm_eco_t2 = build_quartermaster_tier(
+    t_qm_cd_t2, t_qm_mil_t2, t_qm_eco_t2, t_qm_auto_t2 = build_quartermaster_tier(
         tier_tag="T2",
         mil_units=[
             (UnitInfo.CONQUISTADOR.ID, 52, 149),
@@ -1078,7 +1108,7 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
         eco_msg=f"[KWATERMISTRZ P2 - ŚREDNI BONUS] Czerwony wysłał średni konwój (+{t2_res} Żywności/Drewna/Złota dla każdego i naprawa murów +250 HP)! Odnowienie: 4 min.",
     )
 
-    _t_qm_cd_t3, t_qm_mil_t3, t_qm_eco_t3 = build_quartermaster_tier(
+    _t_qm_cd_t3, t_qm_mil_t3, t_qm_eco_t3, t_qm_auto_t3 = build_quartermaster_tier(
         tier_tag="T3",
         mil_units=[
             (UnitInfo.ELITE_CONQUISTADOR.ID, 51, 149),
@@ -1102,10 +1132,12 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
     safe_call(t_qm_tier2_20m.new_condition.timer, timer=1200)
     safe_call(t_qm_tier2_20m.new_effect.deactivate_trigger, trigger_id=t_qm_mil_t1.trigger_id)
     safe_call(t_qm_tier2_20m.new_effect.deactivate_trigger, trigger_id=t_qm_eco_t1.trigger_id)
+    safe_call(t_qm_tier2_20m.new_effect.deactivate_trigger, trigger_id=t_qm_auto_t1.trigger_id)
     safe_call(t_qm_tier2_20m.new_effect.deactivate_trigger, trigger_id=t_qm_cd_t1.trigger_id)
     safe_call(t_qm_tier2_20m.new_effect.activate_trigger, trigger_id=t_qm_ready.trigger_id)
     safe_call(t_qm_tier2_20m.new_effect.activate_trigger, trigger_id=t_qm_mil_t2.trigger_id)
     safe_call(t_qm_tier2_20m.new_effect.activate_trigger, trigger_id=t_qm_eco_t2.trigger_id)
+    safe_call(t_qm_tier2_20m.new_effect.activate_trigger, trigger_id=t_qm_auto_t2.trigger_id)
     send_highlight_chat(
         t_qm_tier2_20m,
         "<AQUA>",
@@ -1119,10 +1151,12 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
     safe_call(t_qm_tier3_30m.new_condition.timer, timer=1800)
     safe_call(t_qm_tier3_30m.new_effect.deactivate_trigger, trigger_id=t_qm_mil_t2.trigger_id)
     safe_call(t_qm_tier3_30m.new_effect.deactivate_trigger, trigger_id=t_qm_eco_t2.trigger_id)
+    safe_call(t_qm_tier3_30m.new_effect.deactivate_trigger, trigger_id=t_qm_auto_t2.trigger_id)
     safe_call(t_qm_tier3_30m.new_effect.deactivate_trigger, trigger_id=t_qm_cd_t2.trigger_id)
     safe_call(t_qm_tier3_30m.new_effect.activate_trigger, trigger_id=t_qm_ready.trigger_id)
     safe_call(t_qm_tier3_30m.new_effect.activate_trigger, trigger_id=t_qm_mil_t3.trigger_id)
     safe_call(t_qm_tier3_30m.new_effect.activate_trigger, trigger_id=t_qm_eco_t3.trigger_id)
+    safe_call(t_qm_tier3_30m.new_effect.activate_trigger, trigger_id=t_qm_auto_t3.trigger_id)
     send_highlight_chat(
         t_qm_tier3_30m,
         "<AQUA>",
@@ -1184,6 +1218,7 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
     safe_call(t_unlock_qm_poi1.new_condition.timer, timer=600)
     safe_call(t_unlock_qm_poi1.new_effect.activate_trigger, trigger_id=t_qm_mil_t1.trigger_id)
     safe_call(t_unlock_qm_poi1.new_effect.activate_trigger, trigger_id=t_qm_eco_t1.trigger_id)
+    safe_call(t_unlock_qm_poi1.new_effect.activate_trigger, trigger_id=t_qm_auto_t1.trigger_id)
     for t_poi1 in poi1_triggers:
         safe_call(t_unlock_qm_poi1.new_effect.activate_trigger, trigger_id=t_poi1.trigger_id)
     send_highlight_chat(
@@ -1378,6 +1413,10 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
         safe_call(t_boss_warn.new_effect.deactivate_trigger, trigger_id=esc_t.trigger_id)
     for end_t in endless_triggers:
         safe_call(t_boss_warn.new_effect.deactivate_trigger, trigger_id=end_t.trigger_id)
+    for mt_t in ctx.get("main_thrust_triggers", []):
+        safe_call(t_boss_warn.new_effect.deactivate_trigger, trigger_id=mt_t.trigger_id)
+    for cur_t in ctx.get("courier_triggers", []):
+        safe_call(t_boss_warn.new_effect.deactivate_trigger, trigger_id=cur_t.trigger_id)
 
     safe_call(t_boss_warn.new_effect.deactivate_trigger, trigger_id=t_clear_mage_shield.trigger_id)
     for aura_t in (t_shield_on, t_mage_heal_pulse, t_mage_beacon, t_shield_off):
@@ -1606,6 +1645,73 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
         )
     for t1_p in team1_players:
         safe_call(t_win.new_effect.declare_victory, source_player=t1_p, enabled=1)
+
+    t_last_stand = tm.add_trigger("08a_Last_Stand_Citadel_40pct", enabled=True, looping=False)
+    safe_call(
+        t_last_stand.new_condition.object_hp,
+        unit_object=allied_citadel.reference_id,
+        comparison=Comparison.LESS,
+        quantity=BALANCE["citadel_last_stand_hp"],
+    )
+    safe_call(
+        t_last_stand.new_condition.object_hp,
+        unit_object=allied_citadel.reference_id,
+        comparison=Comparison.LARGER,
+        quantity=0,
+    )
+    for h_p in human_players:
+        safe_call(
+            t_last_stand.new_effect.play_sound,
+            source_player=h_p,
+            location_x=54,
+            location_y=146,
+            global_sound=1,
+            sound_name="Play_Tribute_Received",
+        )
+    send_highlight_chat(
+        t_last_stand,
+        "<RED>",
+        "[OSTATNIA REDUTA CYTADELI!] Cytadela spadła poniżej 40% HP! Awaryjna naprawa (+1000 HP) i mobilizacja Gwardii Cytadeli (6x Halabardnik + 6x Arbalester)!",
+        flare_x=54,
+        flare_y=146,
+        recipients=human_players,
+    )
+    safe_call(
+        t_last_stand.new_effect.heal_object,
+        source_player=variant.citadel_owner,
+        object_list_unit_id=FEITORIA_ID,
+        object_type=ObjectType.BUILDING,
+        area_x1=50,
+        area_y1=142,
+        area_x2=58,
+        area_y2=150,
+        quantity=BALANCE["citadel_last_stand_heal"],
+    )
+    for guard_x in range(50, 56):
+        safe_call(
+            t_last_stand.new_effect.create_object,
+            source_player=variant.citadel_owner,
+            object_list_unit_id=UnitInfo.HALBERDIER.ID,
+            location_x=guard_x,
+            location_y=151,
+        )
+        safe_call(
+            t_last_stand.new_effect.create_object,
+            source_player=variant.citadel_owner,
+            object_list_unit_id=UnitInfo.ARBALESTER.ID,
+            location_x=guard_x,
+            location_y=152,
+        )
+    safe_call(
+        t_last_stand.new_effect.attack_move,
+        source_player=variant.citadel_owner,
+        area_x1=49,
+        area_y1=150,
+        area_x2=56,
+        area_y2=153,
+        location_x=54,
+        location_y=146,
+    )
 
     t_lose = tm.add_trigger("08_Defeat_Citadel_Lost", enabled=True, looping=False)
     safe_call(t_lose.new_condition.destroy_object, unit_object=allied_citadel.reference_id)

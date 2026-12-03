@@ -4,7 +4,9 @@ from AoE2ScenarioParser.datasets.buildings import BuildingInfo
 from AoE2ScenarioParser.datasets.players import PlayerId
 from AoE2ScenarioParser.datasets.trigger_lists import (
     ActionType,
+    Comparison,
     DiplomacyState,
+    ObjectState,
     ObjectType,
     Operation,
 )
@@ -26,6 +28,8 @@ from horde_config import (
     ATTR_SEARCH_RADIUS,
     ATTR_WORK_RATE,
     BALANCE,
+    COURIER_ROUTES,
+    COURIER_UNIT_ID,
     ELITE_BATTLE_ELEPHANT_ID,
     ELITE_BERSERK_ID,
     ENEMY_UNIT_REGISTRY,
@@ -36,6 +40,7 @@ from horde_config import (
     FORTIFIED_PALISADE_ID,
     HUSSAR_ID,
     IMAM_UNIT_ID,
+    MAIN_THRUST_BASKETS,
     MAP_REVEALER_ID,
     MAP_SIZE,
     ONAGER_PROJECTILE_IDS,
@@ -43,6 +48,8 @@ from horde_config import (
     PALISADE_GATE_SW_NE_ID,
     PETARD_ID,
     RES_BONUS_POP_CAP,
+    RES_FOOD,
+    RES_GOLD,
     SIEGE_ONAGER_ID,
     TECH_ARBALESTER,
     TECH_ARCHITECTURE,
@@ -76,6 +83,7 @@ from horde_config import (
     TECH_SIEGE_ENGINEERS,
     TECH_SQUIRES,
     get_wave_definitions,
+    scale_eco_reward,
 )
 
 
@@ -576,6 +584,20 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
     team1_players = human_players + ally_players
     horde_scale = variant.horde_scale
 
+    var_names = (
+        "var_main_thrust",
+        "var_thrust_cancelled",
+        "var_courier_route",
+        "var_gate_tmp",
+        "var_gate_north",
+        "var_gate_center",
+        "var_gate_east",
+    )
+    ctx["variables"] = {
+        v_name: tm.add_variable(v_name).variable_id
+        for v_name in var_names
+    }
+
     t_init = tm.add_trigger("01_Init_Diplomacy_And_Cartography", enabled=True, looping=False)
 
     research_techs(t_init, team1_players, [TECH_CARTOGRAPHY])
@@ -586,7 +608,7 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
     safe_modify_attribute(t_init, variant.qm_owner, UnitInfo.KING.ID, ATTR_HIT_POINTS, Operation.SET, 9999)
     safe_modify_attribute(t_init, variant.qm_owner, UnitInfo.KING.ID, ATTR_REGENERATION_RATE, Operation.SET, 5000)
 
-    safe_modify_attribute(t_init, variant.citadel_owner, FEITORIA_ID, ATTR_HIT_POINTS, Operation.ADD, 3000)
+    safe_modify_attribute(t_init, variant.citadel_owner, FEITORIA_ID, ATTR_HIT_POINTS, Operation.SET, BALANCE["citadel_hp"])
     add_player_resource(t_init, variant.citadel_owner, RES_BONUS_POP_CAP, 20)
     start_bonus_pop = variant.pop_cap - 250
     if start_bonus_pop > 0:
@@ -721,7 +743,7 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
 
     send_highlight_chat(
         t_init, "<YELLOW>",
-        f"=== KRONIKI RUBIEZY v7.1.0 ({variant.player_count}P) === Inzynier Balansu P1 czeka w Sanktuarium (4, 138), a Kwatermistrz P2 w komnacie (4, 164) [od 10:00]! W panelu Celow (Objectives) dziala ZEGAR FALI oraz skrot zasad TL;DR!",
+        f"=== KRONIKI RUBIEZY v7.2.0 ({variant.player_count}P) === Inzynier Balansu P1 czeka w Sanktuarium (4, 138), a Kwatermistrz P2 w komnacie (4, 164) [od 10:00]! W panelu Celow (Objectives) dziala ZEGAR FALI, wywiad Glownego Uderzenia oraz skrot zasad TL;DR!",
         recipients=human_players,
     )
 
@@ -807,6 +829,13 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
     safe_modify_attribute(t_mutate, PlayerId.EIGHT, FINAL_BOSS_HERO_ID, ATTR_ARMOR, Operation.SET, BALANCE["final_boss_pierce_armor"], armor_class=3)
     safe_modify_attribute(t_mutate, PlayerId.EIGHT, FINAL_BOSS_HERO_ID, ATTR_ATTACK, Operation.SET, BALANCE["final_boss_atk"], armor_class=3)
     safe_modify_attribute(t_mutate, PlayerId.EIGHT, FINAL_BOSS_HERO_ID, ATTR_MOVEMENT_SPEED, Operation.SET, BALANCE["final_boss_speed"])
+
+    # 8. KURIER CHANA (P8 - Relic Cart 1304, wóz z rozkazami między falami)
+    safe_modify_attribute(t_mutate, PlayerId.EIGHT, COURIER_UNIT_ID, ATTR_HIT_POINTS, Operation.SET, BALANCE["courier_hp"])
+    safe_modify_attribute(t_mutate, PlayerId.EIGHT, COURIER_UNIT_ID, ATTR_HERO_STATUS, Operation.SET, 1)
+    safe_modify_attribute(t_mutate, PlayerId.EIGHT, COURIER_UNIT_ID, ATTR_MOVEMENT_SPEED, Operation.SET, BALANCE["courier_speed"])
+    safe_modify_attribute(t_mutate, PlayerId.EIGHT, COURIER_UNIT_ID, ATTR_ARMOR, Operation.SET, BALANCE["courier_melee_armor"], armor_class=4)
+    safe_modify_attribute(t_mutate, PlayerId.EIGHT, COURIER_UNIT_ID, ATTR_ARMOR, Operation.SET, BALANCE["courier_pierce_armor"], armor_class=3)
 
     t_arm_garrisons = tm.add_trigger("01c_Arm_Garrison_Detectors_At_4s", enabled=True, looping=False)
     safe_call(t_arm_garrisons.new_condition.timer, timer=4)
@@ -1455,3 +1484,555 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
     ctx["global_shielded_units"] = global_shielded_units
     ctx["mage_aura_triggers"] = (t_shield_on, t_mage_heal_pulse, t_mage_beacon, t_shield_off)
     ctx["state_markers"] = state_markers
+
+
+def setup_main_thrust_system(tm, ctx: dict) -> dict:
+    """
+    Główne Uderzenie (v7.2.0 / R18):
+    - Od Fali 5 do Fali 14 na `-83s` przed falą 1-tickowa kaskada `Chance` (`33% / 50% / fallback`)
+      losuje jedną z 3 bram (`1=Północ`, `2=Centralna`, `3=Wschodnia`), wysyła flarę, czat
+      oraz aktywuje baner w Objectives (`order=108`).
+    - W chwili spawnu fali odpowiedni z 3 koszyków erowych (`B1: F5-6`, `B2: F7-10`, `B3: F11-14`)
+      wystawia posiłki piechoty/łuczników/jazdy (BEZ Słoni, Moździerzy i Imamów), po czym
+      `03_MT_PostSpawn_Reset` zeruje `var_main_thrust` i `var_thrust_cancelled`.
+    """
+    var_main_thrust = ctx["variables"]["var_main_thrust"]
+    var_thrust_cancelled = ctx["variables"]["var_thrust_cancelled"]
+    state_markers = ctx["state_markers"]
+    human_players = ctx["human_players"]
+    horde_scale = ctx["variant"].horde_scale
+
+    diff_tags = {-2: "M2", -1: "M1", 0: "0", 1: "P1", 2: "P2"}
+    gate_configs = [
+        (1, "North", "BRAMA PÓŁNOCNA", "BRAMA POLNOCNA", 48, 100, 48, 86, 48, 138),
+        (2, "Center", "BRAMA CENTRALNA", "BRAMA CENTRALNA", 104, 114, 116, 114, 54, 146),
+        (3, "East", "BRAMA WSCHODNIA", "BRAMA WSCHODNIA", 104, 162, 117, 178, 68, 162),
+    ]
+
+    mt_banners = []
+    for g_id, g_key, _, g_obj_label, _, _, _, _, _, _ in gate_configs:
+        t_ban = tm.add_trigger(f"03_MT_Banner_{g_key}", enabled=False, looping=False)
+        safe_call(t_ban.new_condition.timer, timer=999999)
+        set_as_objective(
+            t_ban,
+            f"[WYWIAD] GLOWNE UDERZENIE kolejnej fali: {g_obj_label}!",
+            order=108,
+            is_header=True,
+        )
+        mt_banners.append(t_ban)
+
+    wave_map = {w.wave_num: w for w in get_wave_definitions()}
+    roll_clocks = []
+    for w_num in range(5, 15):
+        w_sec = wave_map[w_num].wave_sec
+        t_rc = tm.add_trigger(f"03_MT_W{w_num:02d}_Roll_Clock", enabled=True, looping=False)
+        safe_call(t_rc.new_condition.timer, timer=w_sec - BALANCE["main_thrust_lead_sec"])
+        roll_clocks.append(t_rc)
+
+    # 1-tickowa kaskada losowania w ścisłej kolejności ID: T_Canc < T1 < T2 < T3
+    t_roll_cancelled = tm.add_trigger("03_MT_Roll_Cancelled", enabled=False, looping=False)
+    t_roll_north = tm.add_trigger("03_MT_Roll_North", enabled=False, looping=False)
+    t_roll_center = tm.add_trigger("03_MT_Roll_Center", enabled=False, looping=False)
+    t_roll_east = tm.add_trigger("03_MT_Roll_East", enabled=False, looping=False)
+    roll_cascade = [t_roll_cancelled, t_roll_north, t_roll_center, t_roll_east]
+
+    safe_call(
+        t_roll_cancelled.new_condition.variable_value,
+        variable=var_thrust_cancelled,
+        comparison=Comparison.EQUAL,
+        quantity=1,
+    )
+    for r_tr in roll_cascade:
+        safe_call(t_roll_cancelled.new_effect.deactivate_trigger, trigger_id=r_tr.trigger_id)
+    send_highlight_chat(
+        t_roll_cancelled,
+        "<GREEN>",
+        "[WYWIAD] Przechwycenie Kuriera Chana udaremniło nadchodzące Główne Uderzenie!",
+        recipients=human_players,
+    )
+
+    roll_specs = [
+        (t_roll_north, 1, 33, mt_banners[0], 48, 100, "BRAMA PÓŁNOCNA (48, 100)"),
+        (t_roll_center, 2, 50, mt_banners[1], 104, 114, "BRAMA CENTRALNA (104, 114)"),
+        (t_roll_east, 3, None, mt_banners[2], 104, 162, "BRAMA WSCHODNIA (104, 162)"),
+    ]
+    for r_tr, g_id, chance_pct, banner_tr, fx, fy, g_msg in roll_specs:
+        safe_call(
+            r_tr.new_condition.variable_value,
+            variable=var_thrust_cancelled,
+            comparison=Comparison.EQUAL,
+            quantity=0,
+        )
+        safe_call(
+            r_tr.new_condition.variable_value,
+            variable=var_main_thrust,
+            comparison=Comparison.EQUAL,
+            quantity=0,
+        )
+        if chance_pct is not None:
+            safe_call(r_tr.new_condition.chance, quantity=chance_pct)
+
+        safe_call(
+            r_tr.new_effect.change_variable,
+            variable=var_main_thrust,
+            operation=Operation.SET,
+            quantity=g_id,
+        )
+        for brother in roll_cascade:
+            safe_call(r_tr.new_effect.deactivate_trigger, trigger_id=brother.trigger_id)
+        safe_call(r_tr.new_effect.activate_trigger, trigger_id=banner_tr.trigger_id)
+        send_highlight_chat(
+            r_tr,
+            "<ORANGE>",
+            f"[WYWIAD] GŁÓWNE UDERZENIE kolejnej fali za 1:23: {g_msg}!",
+            flare_x=fx,
+            flare_y=fy,
+            recipients=human_players,
+        )
+
+    for t_rc in roll_clocks:
+        safe_call(
+            t_rc.new_effect.change_variable,
+            variable=var_main_thrust,
+            operation=Operation.SET,
+            quantity=0,
+        )
+        for r_tr in roll_cascade:
+            safe_call(t_rc.new_effect.activate_trigger, trigger_id=r_tr.trigger_id)
+
+    # Zegary spawnu F5-F14 tworzone PRZED dispatcherami i resetem
+    spawn_clocks: list[tuple[int, object]] = []
+    for w_num in range(5, 15):
+        t_sc = tm.add_trigger(f"03_MT_W{w_num:02d}_Spawn_Clock", enabled=True, looping=False)
+        safe_call(t_sc.new_condition.timer, timer=wave_map[w_num].wave_sec)
+        spawn_clocks.append((w_num, t_sc))
+
+    basket_dispatchers: dict[str, list] = {"B1": [], "B2": [], "B3": []}
+    all_dispatchers = []
+    for b_key, b_comp in MAIN_THRUST_BASKETS.items():
+        scaled_base = scale_comp_by_factor(b_comp, horde_scale)
+        for g_id, g_key, g_chat_label, _, fx, fy, sx, sy, tx, ty in gate_configs:
+            for lvl, tag in diff_tags.items():
+                t_disp = tm.add_trigger(f"03_MT_{b_key}_{g_key}_Diff_{tag}", enabled=False, looping=False)
+                safe_call(
+                    t_disp.new_condition.variable_value,
+                    variable=var_main_thrust,
+                    comparison=Comparison.EQUAL,
+                    quantity=g_id,
+                )
+                safe_call(
+                    t_disp.new_condition.variable_value,
+                    variable=var_thrust_cancelled,
+                    comparison=Comparison.EQUAL,
+                    quantity=0,
+                )
+                safe_call(
+                    t_disp.new_condition.trigger_active,
+                    trigger_id=state_markers[lvl].trigger_id,
+                )
+                scaled_lvl = scale_comp_for_level(scaled_base, lvl)
+                add_spawn_and_attack_effect(
+                    t_disp,
+                    PlayerId.FIVE,
+                    scaled_lvl,
+                    spawn_x=sx,
+                    spawn_y=sy,
+                    target_x=tx,
+                    target_y=ty,
+                )
+                send_highlight_chat(
+                    t_disp,
+                    "<RED>",
+                    f"[GŁÓWNE UDERZENIE!] Elitarny korpus szturmowy Hordy naciera na {g_chat_label}!",
+                    flare_x=fx,
+                    flare_y=fy,
+                    recipients=human_players,
+                )
+                basket_dispatchers[b_key].append(t_disp)
+                all_dispatchers.append(t_disp)
+
+    t_post_reset = tm.add_trigger("03_MT_PostSpawn_Reset", enabled=False, looping=False)
+    for d_tr in all_dispatchers:
+        safe_call(t_post_reset.new_effect.deactivate_trigger, trigger_id=d_tr.trigger_id)
+    for b_tr in mt_banners:
+        safe_call(t_post_reset.new_effect.deactivate_trigger, trigger_id=b_tr.trigger_id)
+    safe_call(
+        t_post_reset.new_effect.change_variable,
+        variable=var_main_thrust,
+        operation=Operation.SET,
+        quantity=0,
+    )
+    safe_call(
+        t_post_reset.new_effect.change_variable,
+        variable=var_thrust_cancelled,
+        operation=Operation.SET,
+        quantity=0,
+    )
+
+    for w_num, t_sc in spawn_clocks:
+        if w_num <= 6:
+            b_key = "B1"
+        elif w_num <= 10:
+            b_key = "B2"
+        else:
+            b_key = "B3"
+        for d_tr in basket_dispatchers[b_key]:
+            safe_call(t_sc.new_effect.activate_trigger, trigger_id=d_tr.trigger_id)
+        safe_call(t_sc.new_effect.activate_trigger, trigger_id=t_post_reset.trigger_id)
+
+    all_mt_triggers = [
+        *mt_banners,
+        *roll_clocks,
+        *roll_cascade,
+        *(tr for _, tr in spawn_clocks),
+        *all_dispatchers,
+        t_post_reset,
+    ]
+    ctx["main_thrust_banners"] = mt_banners
+    ctx["main_thrust_triggers"] = all_mt_triggers
+    return {
+        "banners": mt_banners,
+        "triggers": all_mt_triggers,
+    }
+
+
+def setup_khan_courier_system(tm, ctx: dict) -> list:
+    """
+    Kurier Chana (v7.2.0 / R18):
+    - Wyrusza 47s po falach F5, F7, F9, F11, F13 jedną z 3 czystych tras (`RELIC_CART` P8).
+    - Przechwycenie w 3 minuty ustawia `var_thrust_cancelled = 1` (anulując najbliższe Główne Uderzenie)
+      oraz przyznaje graczom ludzkim po +200Złota i +200Żywności (× `eco_reward_mult`).
+    """
+    var_courier_route = ctx["variables"]["var_courier_route"]
+    var_thrust_cancelled = ctx["variables"]["var_thrust_cancelled"]
+    human_players = ctx["human_players"]
+    eco_mult = ctx["variant"].eco_reward_mult
+    mt_banners = ctx["main_thrust_banners"]
+
+    c_gold = scale_eco_reward(BALANCE["courier_reward_gold"], eco_mult)
+    c_food = scale_eco_reward(BALANCE["courier_reward_food"], eco_mult)
+
+    wave_map = {w.wave_num: w for w in get_wave_definitions()}
+    courier_waves = (5, 7, 9, 11, 13)
+    all_courier_triggers = []
+
+    for w_num in courier_waves:
+        start_sec = wave_map[w_num].wave_sec + BALANCE["courier_delay_sec"]
+        prefix = f"06g_Courier_W{w_num:02d}"
+
+        t_start = tm.add_trigger(f"{prefix}_Start", enabled=True, looping=False)
+        safe_call(t_start.new_condition.timer, timer=start_sec)
+
+        t_routes = [
+            tm.add_trigger(f"{prefix}_Route_{r_id}", enabled=False, looping=False)
+            for r_id in (1, 2, 3)
+        ]
+        t_flares_60 = [
+            tm.add_trigger(f"{prefix}_Flare60_R{r_id}", enabled=False, looping=False)
+            for r_id in (1, 2, 3)
+        ]
+        t_flares_120 = [
+            tm.add_trigger(f"{prefix}_Flare120_R{r_id}", enabled=False, looping=False)
+            for r_id in (1, 2, 3)
+        ]
+        t_confirm = tm.add_trigger(f"{prefix}_Confirm", enabled=False, looping=False)
+        t_reached = [
+            tm.add_trigger(f"{prefix}_Reached_{r_id}", enabled=False, looping=False)
+            for r_id in (1, 2, 3)
+        ]
+        t_timeout = tm.add_trigger(f"{prefix}_Timeout_220s", enabled=False, looping=False)
+        t_killed = tm.add_trigger(f"{prefix}_Killed", enabled=False, looping=False)
+
+        episode_triggers = [
+            t_start,
+            *t_routes,
+            *t_flares_60,
+            *t_flares_120,
+            t_confirm,
+            *t_reached,
+            t_timeout,
+            t_killed,
+        ]
+        all_courier_triggers.extend(episode_triggers)
+
+        safe_call(
+            t_start.new_effect.change_variable,
+            variable=var_courier_route,
+            operation=Operation.SET,
+            quantity=0,
+        )
+        for tr_act in [*t_routes, t_confirm, t_timeout]:
+            safe_call(t_start.new_effect.activate_trigger, trigger_id=tr_act.trigger_id)
+
+        chance_map = {1: 33, 2: 50, 3: None}
+        for idx, r_id in enumerate((1, 2, 3)):
+            pts = COURIER_ROUTES[r_id]
+            sx, sy = pts[0]
+            mid_x, mid_y = pts[len(pts) // 2]
+            ex, ey = pts[-1]
+
+            t_r = t_routes[idx]
+            safe_call(
+                t_r.new_condition.variable_value,
+                variable=var_courier_route,
+                comparison=Comparison.EQUAL,
+                quantity=0,
+            )
+            if chance_map[r_id] is not None:
+                safe_call(t_r.new_condition.chance, quantity=chance_map[r_id])
+
+            safe_call(
+                t_r.new_effect.change_variable,
+                variable=var_courier_route,
+                operation=Operation.SET,
+                quantity=r_id,
+            )
+            for brother in t_routes:
+                safe_call(t_r.new_effect.deactivate_trigger, trigger_id=brother.trigger_id)
+
+            safe_call(
+                t_r.new_effect.create_object,
+                source_player=PlayerId.EIGHT,
+                object_list_unit_id=COURIER_UNIT_ID,
+                location_x=sx,
+                location_y=sy,
+            )
+            for wx, wy in pts[1:]:
+                safe_call(
+                    t_r.new_effect.task_object,
+                    source_player=PlayerId.EIGHT,
+                    object_list_unit_id=COURIER_UNIT_ID,
+                    area_x1=max(0, sx - 2),
+                    area_y1=max(0, sy - 2),
+                    area_x2=min(MAP_SIZE - 1, sx + 2),
+                    area_y2=min(MAP_SIZE - 1, sy + 2),
+                    location_x=wx,
+                    location_y=wy,
+                    action_type=ActionType.MOVE,
+                    queue_action=1,
+                )
+
+            safe_call(t_r.new_effect.activate_trigger, trigger_id=t_reached[idx].trigger_id)
+            safe_call(t_r.new_effect.activate_trigger, trigger_id=t_flares_60[idx].trigger_id)
+            safe_call(t_r.new_effect.activate_trigger, trigger_id=t_flares_120[idx].trigger_id)
+            send_highlight_chat(
+                t_r,
+                "<YELLOW>",
+                "[KURIER CHANA] Zwiadowcy wykryli wóz z rozkazami Hordy! Przechwyć go w 3 minuty, by anulować następne Główne Uderzenie!",
+                flare_x=sx,
+                flare_y=sy,
+                recipients=human_players,
+            )
+
+            for t_fl, delay_s, fx, fy in (
+                (t_flares_60[idx], 60, mid_x, mid_y),
+                (t_flares_120[idx], 120, ex, ey),
+            ):
+                safe_call(t_fl.new_condition.timer, timer=delay_s)
+                safe_call(
+                    t_fl.new_condition.objects_in_area,
+                    source_player=PlayerId.EIGHT,
+                    object_list=COURIER_UNIT_ID,
+                    object_state=ObjectState.ALIVE,
+                    area_x1=0,
+                    area_y1=0,
+                    area_x2=MAP_SIZE - 1,
+                    area_y2=MAP_SIZE - 1,
+                    quantity=1,
+                )
+                send_highlight_chat(
+                    t_fl,
+                    "<YELLOW>",
+                    "[KURIER CHANA] Zwiadowcy wykryli wóz z rozkazami Hordy! Przechwyć go w 3 minuty, by anulować następne Główne Uderzenie!",
+                    flare_x=fx,
+                    flare_y=fy,
+                    recipients=human_players,
+                )
+
+            t_re = t_reached[idx]
+            safe_call(
+                t_re.new_condition.objects_in_area,
+                source_player=PlayerId.EIGHT,
+                object_list=COURIER_UNIT_ID,
+                object_state=ObjectState.ALIVE,
+                area_x1=max(0, ex - 4),
+                area_y1=max(0, ey - 4),
+                area_x2=min(MAP_SIZE - 1, ex + 4),
+                area_y2=min(MAP_SIZE - 1, ey + 4),
+                quantity=1,
+            )
+            for deact_tr in [t_killed, t_confirm, t_timeout, *t_reached, *t_flares_60, *t_flares_120]:
+                safe_call(t_re.new_effect.deactivate_trigger, trigger_id=deact_tr.trigger_id)
+            safe_call(
+                t_re.new_effect.remove_object,
+                source_player=PlayerId.EIGHT,
+                object_list_unit_id=COURIER_UNIT_ID,
+                area_x1=max(0, ex - 5),
+                area_y1=max(0, ey - 5),
+                area_x2=min(MAP_SIZE - 1, ex + 5),
+                area_y2=min(MAP_SIZE - 1, ey + 5),
+            )
+            send_highlight_chat(
+                t_re,
+                "<ORANGE>",
+                "[KURIER CHANA] Wóz z rozkazami dotarł do obozu Hordy — następne Główne Uderzenie pozostaje aktywne!",
+                flare_x=ex,
+                flare_y=ey,
+                recipients=human_players,
+            )
+
+        safe_call(
+            t_confirm.new_condition.objects_in_area,
+            source_player=PlayerId.EIGHT,
+            object_list=COURIER_UNIT_ID,
+            object_state=ObjectState.ALIVE,
+            area_x1=0,
+            area_y1=0,
+            area_x2=MAP_SIZE - 1,
+            area_y2=MAP_SIZE - 1,
+            quantity=1,
+        )
+        safe_call(t_confirm.new_effect.activate_trigger, trigger_id=t_killed.trigger_id)
+
+        safe_call(t_timeout.new_condition.timer, timer=BALANCE["courier_timeout_sec"])
+        for deact_tr in [t_killed, t_confirm, *t_reached, *t_flares_60, *t_flares_120]:
+            safe_call(t_timeout.new_effect.deactivate_trigger, trigger_id=deact_tr.trigger_id)
+        safe_call(
+            t_timeout.new_effect.remove_object,
+            source_player=PlayerId.EIGHT,
+            object_list_unit_id=COURIER_UNIT_ID,
+            area_x1=0,
+            area_y1=0,
+            area_x2=MAP_SIZE - 1,
+            area_y2=MAP_SIZE - 1,
+        )
+
+        safe_call(
+            t_killed.new_condition.objects_in_area,
+            source_player=PlayerId.EIGHT,
+            object_list=COURIER_UNIT_ID,
+            object_state=ObjectState.ALIVE,
+            area_x1=0,
+            area_y1=0,
+            area_x2=MAP_SIZE - 1,
+            area_y2=MAP_SIZE - 1,
+            quantity=1,
+            inverted=1,
+        )
+        for deact_tr in [t_timeout, *t_reached, *t_flares_60, *t_flares_120]:
+            safe_call(t_killed.new_effect.deactivate_trigger, trigger_id=deact_tr.trigger_id)
+        safe_call(
+            t_killed.new_effect.change_variable,
+            variable=var_thrust_cancelled,
+            operation=Operation.SET,
+            quantity=1,
+        )
+        for ban_tr in mt_banners:
+            safe_call(t_killed.new_effect.deactivate_trigger, trigger_id=ban_tr.trigger_id)
+        for h_p in human_players:
+            add_player_resource(t_killed, h_p, RES_GOLD, c_gold)
+            add_player_resource(t_killed, h_p, RES_FOOD, c_food)
+        send_highlight_chat(
+            t_killed,
+            "<GREEN>",
+            f"[KURIER PRZECHWYCONY!] Wóz z rozkazami Chana zniszczony! Następne Główne Uderzenie ANULOWANE (+{c_gold} Złota, +{c_food} Żywności dla każdego)!",
+            recipients=human_players,
+        )
+
+    ctx["courier_triggers"] = all_courier_triggers
+    return all_courier_triggers
+
+
+def setup_gate_overload_alerts(tm, ctx: dict) -> list:
+    """
+    Alerty Przeciążenia Bramy (v7.2.0 / R18):
+    - Startery `5s / 7s / 9s` uruchamiają pętle `timer=30` (zawsze w `:05/:35`, `:07/:37`, `:09/:39`,
+      zero kolizji z `:00/:30` fal) zliczające `P5-P8` w strefie bramy przez `count_units_into_variable`.
+    - Przekroczenie progu (`4P: >=35`, `3P: >=28`, `2P: >=22`) uruchamia alarm SOS, flarę,
+      dźwięk i cooldown `60s`.
+    """
+    ai_players = ctx["ai_players"]
+    human_players = ctx["human_players"]
+    threshold = ctx["variant"].gate_alert_threshold
+    var_tmp = ctx["variables"]["var_gate_tmp"]
+
+    gate_specs = [
+        ("North", 5, (36, 86, 60, 110), 48, 100, "BRAMA PÓŁNOCNA", ctx["variables"]["var_gate_north"]),
+        ("Center", 7, (92, 102, 118, 126), 104, 114, "BRAMA CENTRALNA", ctx["variables"]["var_gate_center"]),
+        ("East", 9, (92, 150, 118, 174), 104, 162, "BRAMA WSCHODNIA", ctx["variables"]["var_gate_east"]),
+    ]
+
+    all_alert_triggers = []
+    for g_key, phase_s, (ax1, ay1, ax2, ay2), gx, gy, g_label, var_gate in gate_specs:
+        t_start = tm.add_trigger(f"06h_Gate_Alert_{g_key}_Start_{phase_s}s", enabled=True, looping=False)
+        t_count = tm.add_trigger(f"06h_Gate_Alert_{g_key}_Count_30s", enabled=False, looping=True)
+        t_fire = tm.add_trigger(f"06h_Gate_Alert_{g_key}_Fire", enabled=True, looping=False)
+        t_cd = tm.add_trigger(f"06h_Gate_Alert_{g_key}_Cooldown_60s", enabled=False, looping=True)
+        all_alert_triggers.extend([t_start, t_count, t_fire, t_cd])
+
+        safe_call(t_start.new_condition.timer, timer=phase_s)
+        safe_call(t_start.new_effect.activate_trigger, trigger_id=t_count.trigger_id)
+
+        safe_call(t_count.new_condition.timer, timer=BALANCE["gate_alert_interval_sec"])
+        safe_call(
+            t_count.new_effect.change_variable,
+            variable=var_gate,
+            operation=Operation.SET,
+            quantity=0,
+        )
+        for ai_p in ai_players:
+            safe_call(
+                t_count.new_effect.count_units_into_variable,
+                source_player=ai_p,
+                area_x1=ax1,
+                area_y1=ay1,
+                area_x2=ax2,
+                area_y2=ay2,
+                variable2=var_tmp,
+            )
+            safe_call(
+                t_count.new_effect.modify_variable_by_variable,
+                variable=var_gate,
+                operation=Operation.ADD,
+                variable2=var_tmp,
+            )
+
+        safe_call(
+            t_fire.new_condition.variable_value,
+            variable=var_gate,
+            comparison=Comparison.LARGER_OR_EQUAL,
+            quantity=threshold,
+        )
+        safe_call(
+            t_fire.new_effect.change_variable,
+            variable=var_gate,
+            operation=Operation.SET,
+            quantity=0,
+        )
+        safe_call(t_fire.new_effect.deactivate_trigger, trigger_id=t_count.trigger_id)
+        safe_call(t_fire.new_effect.activate_trigger, trigger_id=t_cd.trigger_id)
+        for h_p in human_players:
+            safe_call(
+                t_fire.new_effect.play_sound,
+                source_player=h_p,
+                location_x=gx,
+                location_y=gy,
+                global_sound=1,
+                sound_name="Play_Tribute_Received",
+            )
+        send_highlight_chat(
+            t_fire,
+            "<RED>",
+            f"[SOS - {g_label}] Krytyczne przeciążenie sektora — wymagane natychmiastowe wsparcie!",
+            flare_x=gx,
+            flare_y=gy,
+            recipients=human_players,
+        )
+
+        safe_call(t_cd.new_condition.timer, timer=BALANCE["gate_alert_cooldown_sec"])
+        safe_call(t_cd.new_effect.activate_trigger, trigger_id=t_count.trigger_id)
+        safe_call(t_cd.new_effect.activate_trigger, trigger_id=t_fire.trigger_id)
+        safe_call(t_cd.new_effect.deactivate_trigger, trigger_id=t_cd.trigger_id)
+
+    ctx["gate_alert_triggers"] = all_alert_triggers
+    return all_alert_triggers
