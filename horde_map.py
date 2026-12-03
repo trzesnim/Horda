@@ -1,7 +1,7 @@
 import math
 
 from AoE2ScenarioParser.datasets.buildings import BuildingInfo
-from AoE2ScenarioParser.datasets.object_support import Civilization
+from AoE2ScenarioParser.datasets.object_support import Civilization, StartingAge
 from AoE2ScenarioParser.datasets.other import OtherInfo
 from AoE2ScenarioParser.datasets.players import PlayerId
 from AoE2ScenarioParser.datasets.terrains import TerrainId
@@ -26,6 +26,8 @@ from horde_config import (
     TORCH_ID,
     TREE_OAK_ID,
     TREE_PINE_ID,
+    VARIANT_PROFILES,
+    VariantProfile,
 )
 
 
@@ -255,7 +257,14 @@ def build_fortified_pass_defenses(um, grid: SafeMapGrid, owner: PlayerId, gx: in
         grid.place_building(um, owner, BuildingInfo.GUARD_TOWER.ID, gx - 4, gy + 4, size_tiles=2, no_tree_margin=1)
 
 
-def build_balance_sanctuary(mm, um, grid: SafeMapGrid, cx: int = 4, cy: int = 138):
+def build_balance_sanctuary(
+    mm,
+    um,
+    grid: SafeMapGrid,
+    cx: int = 4,
+    cy: int = 138,
+    reveal_players: list[PlayerId] | None = None,
+):
     """
     Odizolowana komnata Sanktuarium Balansu na zachodniej krawedzi mapy `(4, 138)`:
     - Wnetrze: plaski teren `ROAD` o wymiarach `x = 2..6, y = 134..142`.
@@ -264,6 +273,8 @@ def build_balance_sanctuary(mm, um, grid: SafeMapGrid, cx: int = 4, cy: int = 13
     - Gora `(4, 135)`: flaga `FLAG_A_ID` ZWIEKSZENIA trudnosci (+1 stopien).
     - Dol `(4, 141)`: flaga `FLAG_B_ID` ZMNIEJSZENIA trudnosci (-1 stopien).
     """
+    if reveal_players is None:
+        reveal_players = [PlayerId.ONE, PlayerId.TWO, PlayerId.THREE, PlayerId.FOUR]
     x_min, x_max = cx - 3, cx + 3
     y_min, y_max = cy - 5, cy + 5
     grid.mark_no_trees(cx, cy, radius=6)
@@ -287,12 +298,20 @@ def build_balance_sanctuary(mm, um, grid: SafeMapGrid, cx: int = 4, cy: int = 13
 
     king_u = um.add_unit(player=PlayerId.ONE, unit_const=UnitInfo.KING.ID, x=cx + 0.5, y=cy + 0.5)
     grid.occupied_tiles.add((cx, cy))
-    for h_p in [PlayerId.ONE, PlayerId.TWO, PlayerId.THREE, PlayerId.FOUR]:
+    for h_p in reveal_players:
         um.add_unit(player=h_p, unit_const=MAP_REVEALER_ID, x=cx + 0.5, y=cy + 0.5)
     return king_u
 
 
-def build_quartermaster_chamber(mm, um, grid: SafeMapGrid, cx: int = 4, cy: int = 164):
+def build_quartermaster_chamber(
+    mm,
+    um,
+    grid: SafeMapGrid,
+    cx: int = 4,
+    cy: int = 164,
+    qm_owner: PlayerId = PlayerId.TWO,
+    reveal_players: list[PlayerId] | None = None,
+):
     """
     Odizolowana komnata Posterunku Kwatermistrza P2 na zachodniej krawedzi mapy `(4, 164)`:
     - Wnetrze: plaski teren `ROAD` o wymiarach `x = 2..6, y = 160..168`.
@@ -301,6 +320,8 @@ def build_quartermaster_chamber(mm, um, grid: SafeMapGrid, cx: int = 4, cy: int 
     - Polnoc `(4, 161)`: Flaga Militarna (`FLAG_A_ID`).
     - Poludnie `(4, 167)`: Flaga Zaopatrzeniowa (`FLAG_B_ID`).
     """
+    if reveal_players is None:
+        reveal_players = [PlayerId.ONE, PlayerId.TWO, PlayerId.THREE, PlayerId.FOUR]
     x_min, x_max = cx - 3, cx + 3
     y_min, y_max = cy - 5, cy + 5
     grid.mark_no_trees(cx, cy, radius=6)
@@ -322,9 +343,9 @@ def build_quartermaster_chamber(mm, um, grid: SafeMapGrid, cx: int = 4, cy: int 
     grid.place_unit(um, PlayerId.GAIA, TORCH_ID, cx - 1, cy + 3, no_tree_margin=0)
     grid.place_unit(um, PlayerId.GAIA, TORCH_ID, cx + 1, cy + 3, no_tree_margin=0)
 
-    king_u = um.add_unit(player=PlayerId.TWO, unit_const=UnitInfo.KING.ID, x=cx + 0.5, y=cy + 0.5)
+    king_u = um.add_unit(player=qm_owner, unit_const=UnitInfo.KING.ID, x=cx + 0.5, y=cy + 0.5)
     grid.occupied_tiles.add((cx, cy))
-    for h_p in [PlayerId.ONE, PlayerId.TWO, PlayerId.THREE, PlayerId.FOUR]:
+    for h_p in reveal_players:
         um.add_unit(player=h_p, unit_const=MAP_REVEALER_ID, x=cx + 0.5, y=cy + 0.5)
     return king_u
 
@@ -339,20 +360,32 @@ def spawn_resource_cluster(um, grid: SafeMapGrid, cx: int, cy: int, res_const: i
         grid.place_unit(um, PlayerId.GAIA, res_const, cx + dx, cy + dy, no_tree_margin=2)
 
 
-def spawn_symmetrical_player_base(um, mm, grid: SafeMapGrid, player: PlayerId, cx: int, cy: int):
+def spawn_symmetrical_player_base(
+    um,
+    mm,
+    grid: SafeMapGrid,
+    player: PlayerId,
+    cx: int,
+    cy: int,
+    citadel_owner: PlayerId = PlayerId.TWO,
+    extra_start_vills: int = 0,
+):
     grid.mark_no_trees(cx, cy, radius=11)
     grid.place_building(um, player, BuildingInfo.TOWN_CENTER.ID, cx, cy, size_tiles=4, no_tree_margin=4)
 
     # Domki startowe ~5 kafelków od północnej krawędzi TC (z dala od skupisk zasobów)
-    if player == PlayerId.TWO:
-        # P2 otrzymuje 6 domków (2 bazowe + 4 kompensujące 20 popu zajmowanego przez Feitorię)
+    if player == citadel_owner:
+        # Wlasciciel Cytadeli otrzymuje 6 domków (2 bazowe + 4 kompensujące 20 popu zajmowanego przez Feitorię)
         house_offsets = [(-3, -7), (0, -7), (3, -7), (-3, -10), (0, -10), (3, -10)]
     else:
         house_offsets = [(0, -7), (3, -7)]
     for hx, hy in house_offsets:
         grid.place_building(um, player, BuildingInfo.HOUSE.ID, cx + hx, cy + hy, size_tiles=2, no_tree_margin=1)
 
-    for dx, dy in [(-3, -2), (-3, -1), (-3, 0), (-3, 1), (-2, -3), (-1, -3)]:
+    vill_offsets = [(-3, -2), (-3, -1), (-3, 0), (-3, 1), (-2, -3), (-1, -3)]
+    if extra_start_vills > 0:
+        vill_offsets.extend([(0, -3), (1, -3)][:extra_start_vills])
+    for dx, dy in vill_offsets:
         grid.place_unit(um, player, UnitInfo.VILLAGER_MALE.ID, cx + dx, cy + dy, no_tree_margin=1)
     grid.place_unit(um, player, UnitInfo.SCOUT_CAVALRY.ID, cx + 4, cy, no_tree_margin=1)
 
@@ -406,7 +439,10 @@ def spawn_settlement_buildings(um, grid: SafeMapGrid, player: PlayerId, cx: int,
     return core
 
 
-def build_map_and_entities(scenario) -> dict:
+def build_map_and_entities(scenario, variant: VariantProfile | None = None) -> dict:
+    if variant is None:
+        variant = VARIANT_PROFILES[4]
+
     tm = scenario.trigger_manager
     um = scenario.unit_manager
     mm = scenario.map_manager
@@ -418,8 +454,13 @@ def build_map_and_entities(scenario) -> dict:
 
     grid = SafeMapGrid(MAP_SIZE)
 
-    human_players = [PlayerId.ONE, PlayerId.TWO, PlayerId.THREE, PlayerId.FOUR]
+    human_players = list(variant.human_players)
+    ally_players = list(variant.ally_players)
     ai_players = [PlayerId.FIVE, PlayerId.SIX, PlayerId.SEVEN, PlayerId.EIGHT]
+    ally_civ_map = {
+        PlayerId.THREE: Civilization.BRITONS,
+        PlayerId.FOUR: Civilization.BYZANTINES,
+    }
     ai_civ_map = {
         PlayerId.FIVE: Civilization.VIKINGS,
         PlayerId.SIX: Civilization.TURKS,
@@ -436,6 +477,18 @@ def build_map_and_entities(scenario) -> dict:
         p.lock_civ = False
         p.allied_victory = True
 
+    for p_id in ally_players:
+        p = pm.players[p_id]
+        p.food, p.wood, p.gold, p.stone = 0, 0, 0, 0
+        p.human = False
+        p.set_none_ai()
+        p.lock_personality = True
+        p.civilization = ally_civ_map[p_id]
+        p.architecture_set = ally_civ_map[p_id]
+        p.lock_civ = True
+        p.starting_age = StartingAge.CASTLE_AGE
+        p.allied_victory = True
+
     for p_id in ai_players:
         p = pm.players[p_id]
         p.food, p.wood, p.gold, p.stone = 0, 0, 0, 0
@@ -445,7 +498,7 @@ def build_map_and_entities(scenario) -> dict:
         p.lock_civ = True
         p.allied_victory = True
 
-    pm.set_diplomacy_teams(human_players, ai_players)
+    pm.set_diplomacy_teams(human_players + ally_players, ai_players)
 
     paint_natural_biome_background(mm, MAP_SIZE)
 
@@ -533,7 +586,9 @@ def build_map_and_entities(scenario) -> dict:
 
     # Odizolowane komnaty Sanktuarium Balansu P1 (4, 138) i Kwatermistrza P2 (4, 164)
     sanctuary_cx, sanctuary_cy = 4, 138
-    balance_king = build_balance_sanctuary(mm, um, grid, cx=sanctuary_cx, cy=sanctuary_cy)
+    balance_king = build_balance_sanctuary(
+        mm, um, grid, cx=sanctuary_cx, cy=sanctuary_cy, reveal_players=human_players
+    )
     sanctuary_pads = {
         "center": (sanctuary_cx, sanctuary_cy),
         "up_pad": (sanctuary_cx, sanctuary_cy - 3),
@@ -541,7 +596,9 @@ def build_map_and_entities(scenario) -> dict:
     }
 
     qm_cx, qm_cy = 4, 164
-    p2_qm_king = build_quartermaster_chamber(mm, um, grid, cx=qm_cx, cy=qm_cy)
+    p2_qm_king = build_quartermaster_chamber(
+        mm, um, grid, cx=qm_cx, cy=qm_cy, qm_owner=variant.qm_owner, reveal_players=human_players
+    )
     p2_qm_pads = {
         "center": (qm_cx, qm_cy),
         "mil_pad": (qm_cx, qm_cy - 3),
@@ -550,12 +607,24 @@ def build_map_and_entities(scenario) -> dict:
 
     grid.apply_smooth_elevation(mm)
 
-    p_coords = {
-        PlayerId.THREE: (32, 122),
-        PlayerId.ONE:   (76, 124),
-        PlayerId.TWO:   (32, 164),
-        PlayerId.FOUR:  (76, 168),
-    }
+    if variant.player_count == 4:
+        p_coords = {
+            PlayerId.THREE: (32, 122),
+            PlayerId.ONE:   (76, 124),
+            PlayerId.TWO:   (32, 164),
+            PlayerId.FOUR:  (76, 168),
+        }
+    elif variant.player_count == 3:
+        p_coords = {
+            PlayerId.THREE: (32, 122),
+            PlayerId.ONE:   (76, 124),
+            PlayerId.TWO:   (76, 166),
+        }
+    else:
+        p_coords = {
+            PlayerId.ONE:   (76, 124),
+            PlayerId.TWO:   (76, 166),
+        }
 
     set_road(mm, grid, *s_coords["G1_North"], *gate_north, width=1)
     set_road(mm, grid, *s_coords["G1_East"], *gate_east, width=1)
@@ -563,13 +632,23 @@ def build_map_and_entities(scenario) -> dict:
     set_road(mm, grid, *s_coords["G3_East"], *s_coords["G2_Mages"], width=1)
 
     for h_p in human_players:
-        spawn_symmetrical_player_base(um, mm, grid, h_p, *p_coords[h_p])
+        spawn_symmetrical_player_base(
+            um,
+            mm,
+            grid,
+            h_p,
+            *p_coords[h_p],
+            citadel_owner=variant.citadel_owner,
+            extra_start_vills=variant.extra_start_vills,
+        )
 
     # Pełne Wzmocnione Palisady z Bramą na całej szerokości przełęczy (bez klifów)
     build_fortified_pass_defenses(um, grid, PlayerId.THREE, *gate_north, along_x=True)
+    if PlayerId.THREE in ally_players:
+        grid.place_building(um, PlayerId.THREE, BuildingInfo.CASTLE.ID, 48, 110, size_tiles=4, no_tree_margin=3)
     build_fortified_pass_defenses(um, grid, PlayerId.ONE, *gate_center, along_x=False)
-    build_fortified_pass_defenses(um, grid, PlayerId.FOUR, *gate_east, along_x=False)
-    build_fortified_pass_defenses(um, grid, PlayerId.FOUR, *gate_trade, along_x=False)
+    build_fortified_pass_defenses(um, grid, variant.q1_owner, *gate_east, along_x=False)
+    build_fortified_pass_defenses(um, grid, variant.q1_owner, *gate_trade, along_x=False)
 
     for angle_deg in range(0, 360, 45):
         rad = math.radians(angle_deg)
@@ -579,8 +658,11 @@ def build_map_and_entities(scenario) -> dict:
 
     fortress_heart_pos = (54, 146)
     allied_citadel = grid.place_building(
-        um, PlayerId.TWO, FEITORIA_ID, fortress_heart_pos[0], fortress_heart_pos[1], size_tiles=5, no_tree_margin=3
+        um, variant.citadel_owner, FEITORIA_ID, fortress_heart_pos[0], fortress_heart_pos[1], size_tiles=5, no_tree_margin=3
     )
+    if PlayerId.FOUR in ally_players:
+        grid.place_building(um, PlayerId.FOUR, BuildingInfo.MARKET.ID, 46, 148, size_tiles=4, no_tree_margin=2)
+        grid.mark_no_trees(54, 152, radius=4)
 
     s_g1_north = spawn_settlement_buildings(um, grid, PlayerId.FIVE, *s_coords["G1_North"], grade=1)
     s_g1_east  = spawn_settlement_buildings(um, grid, PlayerId.FIVE, *s_coords["G1_East"], grade=1)
@@ -708,6 +790,7 @@ def build_map_and_entities(scenario) -> dict:
     return {
         "ai_players": ai_players,
         "allied_citadel": allied_citadel,
+        "ally_players": ally_players,
         "balance_king": balance_king,
         "east_breach_trees": east_breach_trees,
         "gate_center": gate_center,
@@ -739,4 +822,5 @@ def build_map_and_entities(scenario) -> dict:
         "sanctuary_cy": sanctuary_cy,
         "sanctuary_pads": sanctuary_pads,
         "tm": tm,
+        "variant": variant,
     }

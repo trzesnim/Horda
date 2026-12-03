@@ -1,6 +1,17 @@
-# BALANCE_DOSSIER.md — Kroniki Rubieży: Horda i Ekspedycje (`v7.0.5`)
+# BALANCE_DOSSIER.md — Kroniki Rubieży: Horda i Ekspedycje (`v7.1.0`)
 
-Zestawienie surowych danych liczbowych, współrzędnych i mechanik wyeksportowanych bezpośrednio z modułów `horde_config.py`, `horde_map.py`, `horde_waves.py` oraz `horde_quests.py` (kompilacja `v7.0.5`: `242 918` B, `1066` triggerów, `5350` obiektów startowych).
+Zestawienie surowych danych liczbowych, współrzędnych i mechanik wyeksportowanych bezpośrednio z modułów `horde_config.py`, `horde_map.py`, `horde_waves.py` oraz `horde_quests.py` (kompilacja `v7.1.0`):
+- **`4P`** (`Kroniki_Rubiezy_Horda_Coop.aoe2scenario`): `242 887` B, `1066` triggerów, `5350` obiektów startowych (`P0=5142, P1=37, P2=18, P3=26, P4=39, P5=13, P6=12, P7=10, P8=53`).
+- **`3P`** (`Kroniki_Rubiezy_Horda_Coop_3P.aoe2scenario`): `216 570` B, `1058` triggerów, `5225` obiektów startowych (`P0=5029, P1=38, P2=41, P3=27, P4=2, P5=13, P6=12, P7=10, P8=53`).
+- **`2P`** (`Kroniki_Rubiezy_Horda_Coop_2P.aoe2scenario`): `193 521` B, `1049` triggerów, `5057` obiektów startowych (`P0=4871, P1=39, P2=42, P3=15, P4=2, P5=13, P6=12, P7=10, P8=53`).
+
+### 1.0. Profile Wariantów Liczby Graczy (`VARIANT_PROFILES`)
+
+| Wariant | Ludzie (`human_players`) | Sojusznicy AI (`NoneAi`) | Cytadela / QM / Q1 | `horde_scale` | `pop_cap` (start bonus) | `extra_start_vills` | `eco_reward_mult` | `q2_shield_heal` | `boss_regen_per_3s` | Limity Garnizonów `06f_*` |
+| :--- | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **`4P`** | `P1, P2, P3, P4` | — | `P2 / P2 / P4` | `1.00` | `250` (`+0`) | `0` (`6` chł.) | `1.00` | `400` | `180` | — |
+| **`3P`** | `P1, P2, P3` | `P4` (`Byzantines`) | `P4 / P2 / P2` | `0.78` | `275` (`+25`) | `1` (`7` chł.) | `1.25` | `300` | `135` | `P4 <= 12` (`853s / 360s`) |
+| **`2P`** | `P1, P2` | `P3` (`Britons`), `P4` (`Byzantines`) | `P4 / P2 / P2` | `0.58` | `325` (`+75`) | `2` (`8` chł.) | `1.50` | `220` | `100` | `P4 <= 10` (`853s / 360s`), `P3 <= 14` (`733s / 300s`) |
 
 ---
 

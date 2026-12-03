@@ -1,4 +1,4 @@
-# DEBUG_LOG.md — Dokumentacja Architektury, Stanu Bazowego i Błędów (`Kroniki Rubieży: Horda i Ekspedycje` v6.3 -> v7.0.5)
+# DEBUG_LOG.md — Dokumentacja Architektury, Stanu Bazowego i Błędów (`Kroniki Rubieży: Horda i Ekspedycje` v6.3 -> v7.1.0)
 
 ## 0. Identyfikacja stanu bazowego i zasady dla Agenta IDE (Antigravity / VS Code)
 - **Repozytorium bazowe:** `https://github.com/trzesnim/AoE_Scenarios/tree/main` (stan odpowiadający wersji `v6.3 -> v6.4` po audycie kodu i testów).
@@ -577,3 +577,18 @@ Dzięki temu przejście `0 -> -1` odejmuje dokładnie `hp_delta_down` (ok. 15% b
   * `python -m ruff check .` -> `All checks passed!`.
   * `python test_horde_scenario.py -v` -> `Ran 32 tests in 81.288s` (`OK`, `32/32` testów zaliczonych, w tym `test_v705_r16_qm_flares_breach_scaling_f13_trade_timers_and_boss`).
   * Metryki binarnego `Kroniki_Rubiezy_Horda_Coop.aoe2scenario` w docelowym folderze gry (`OUTPUT_SCENARIO` — celowy mechanizm auto-deployu): **`242 918` bajtów**, **`1066` triggerów**, **`5350` obiektów startowych** (`P0=5142, P1=37, P2=18, P3=26, P4=39, P5=13, P6=12, P7=10, P8=53`), topologiczne `trigger_id` Sanktuarium `09_Diff_*` (`595..602`, porządek zachowany).
+
+### Wdrożenie 18: Etap R17 — Aktualizacja v7.1.0 (Warianty `4P / 3P / 2P` i Pasywne Garnizony Sojusznicze) [STATUS: OK]
+* **Zmodyfikowane pliki:** `horde_config.py`, `generate_horde_quests_scenario.py`, `horde_map.py`, `horde_waves.py`, `horde_quests.py`, `test_horde_scenario.py`, `horda.md`, `PRZEWODNIK_GRACZA.md`, `SCENARIO_DOSSIER.md`, `BALANCE_DOSSIER.md`, `DEBUG_LOG.md`, `ROADMAP.md`, `GEMINI.md`.
+* **Opis wdrożonych zmian:**
+  * **1. Parametryzacja profili `4P / 3P / 2P` (`horde_config.py`, `generate_horde_quests_scenario.py`):** dodano `@dataclass VariantProfile`, `VARIANT_PROFILES[4/3/2]`, `OUTPUT_SCENARIOS`, `scale_eco_reward()`, stałe technologii `TECH_MASONRY/ARCHITECTURE/KEEP/CROSSBOWMAN/PIKEMAN/ARBALESTER/MURDER_HOLES/HALBERDIER`, sparametryzowane opisy `populate_ingame_scenario_descriptions(scenario, variant=...)` oraz `build_horde_scenario(player_count=4, output_path=None)` + `build_all_horde_scenarios()`.
+  * **2. Mapa i pasywne AI sojuszników (`horde_map.py`, `horde_waves.py`):** w `3P` i `2P` `P2` startuje na Wschodzie `(76, 166)` (Brama Wschodnia/Handlowa + Mur `Q1`), `P4` (`NoneAi`, `Byzantines`, `CASTLE_AGE`) otrzymuje `Feitorię (54, 146)` i `Market (46, 148)`; w `2P` `P3` (`NoneAi`, `Britons`, `CASTLE_AGE`) otrzymuje Bramę Północną `(48, 100)` i wzmocniony `Castle (48, 110)` (`+2000 HP`) + `2x Guard Tower` (`+500 HP`), bez własnego TC/wieśniaków. Gracze ludzcy otrzymują `extra_start_vills` (`+1` w `3P`, `+2` w `2P`) oraz startowy `RES_BONUS_POP_CAP` (`+25` w `3P`, `+75` w `2P`).
+  * **3. Pasywne Garnizony Sojusznicze (`06f_*`, `horde_quests.py`):** po rejestracji `09_Diff_*` dodano `setup_allied_passive_garrisons`: Straż Cytadeli `P4` (`853s / 360s`, limit `12` w `3P`, `10` w `2P`, `2x Pikeman+2x Crossbowman -> 2x Halberdier+2x Arbalester` o `2107s`), Garnizon Bramy Północnej `P3` w `2P` (`733s / 300s`, limit `14`, `3x Pikeman+3x Crossbowman -> 3x Halberdier+3x Arbalester` o `2105s`) oraz smycz `06f_Ally_Contain_Inside_Fortress` (`5s`) utrzymującą obrońców wewnątrz Twierdzy.
+  * **4. Skalowanie Hordy, nagród i celów (`horde_waves.py`, `horde_quests.py`):** dodano `scale_comp_by_factor` (`1.00 / 0.78 / 0.58`) na falach, wyłomach, rajdach, garnizonach, kontratakach i Bossa (`1x Subotai`), przeskalowano nagrody przez `scale_eco_reward`, ograniczono rotację Szakali wyłącznie do istniejących TC ludzkich oraz dostosowano `Q2` (`q2_shield_heal`, Kolubryny `P1` w `2P`), `PoI 1–3`, naprawy `QM`, `07b_Boss_Elephant_Guard_Heal` (`boss_regen_per_3s`), `07d`/`08` i `00_TLDR_Modal_1..4`.
+  * **5. Walidacja (`test_horde_scenario.py` — `36/36` testów OK) i aktualizacja dokumentacji + `Backlog Wariantów 2P/3P` w `ROADMAP.md`.**
+* **Weryfikacja binarna i metryki wszystkich 3 wariantów:**
+  * `python -m ruff check .` -> `All checks passed!`.
+  * `python test_horde_scenario.py -v` -> `36/36` testów OK (32 testy `4P` bez regresji + 4 testy `3P`/`2P`).
+  * **`4P` (`Kroniki_Rubiezy_Horda_Coop.aoe2scenario`):** **`242 887` B**, **`1066` triggerów**, **`5350` obiektów** (`P0=5142, P1=37, P2=18, P3=26, P4=39, P5=13, P6=12, P7=10, P8=53`), `09_Diff_*` ID `595..602`.
+  * **`3P` (`Kroniki_Rubiezy_Horda_Coop_3P.aoe2scenario`):** **`216 570` B**, **`1058` triggerów**, **`5225` obiektów** (`P0=5029, P1=38, P2=41, P3=27, P4=2, P5=13, P6=12, P7=10, P8=53`), `09_Diff_*` ID `585..592`.
+  * **`2P` (`Kroniki_Rubiezy_Horda_Coop_2P.aoe2scenario`):** **`193 521` B**, **`1049` triggerów**, **`5057` obiektów** (`P0=4871, P1=39, P2=42, P3=15, P4=2, P5=13, P6=12, P7=10, P8=53`), `09_Diff_*` ID `575..582`.

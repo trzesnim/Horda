@@ -44,6 +44,8 @@ from horde_config import (
     PETARD_ID,
     RES_BONUS_POP_CAP,
     SIEGE_ONAGER_ID,
+    TECH_ARBALESTER,
+    TECH_ARCHITECTURE,
     TECH_BALLISTICS,
     TECH_BLAST_FURNACE,
     TECH_BLOODLINES,
@@ -54,13 +56,19 @@ from horde_config import (
     TECH_CHAIN_BARDING,
     TECH_CHAIN_MAIL,
     TECH_CHEMISTRY,
+    TECH_CROSSBOWMAN,
     TECH_FAITH,
     TECH_FEUDAL_AGE,
     TECH_FLETCHING,
     TECH_FORGING,
+    TECH_HALBERDIER,
     TECH_HUSBANDRY,
     TECH_IMPERIAL_AGE,
     TECH_IRON_CASTING,
+    TECH_KEEP,
+    TECH_MASONRY,
+    TECH_MURDER_HOLES,
+    TECH_PIKEMAN,
     TECH_PLATE_BARDING,
     TECH_PLATE_MAIL,
     TECH_SCALE_BARDING,
@@ -132,8 +140,17 @@ def set_as_objective(trigger, text: str, order: int, is_header: bool = False):
         trigger.display_as_objective = 1
 
 
-def send_highlight_chat(trigger, color_tag: str, message: str, flare_x: int | None = None, flare_y: int | None = None):
-    for h_p in [PlayerId.ONE, PlayerId.TWO, PlayerId.THREE, PlayerId.FOUR]:
+def send_highlight_chat(
+    trigger,
+    color_tag: str,
+    message: str,
+    flare_x: int | None = None,
+    flare_y: int | None = None,
+    recipients: list[PlayerId] | None = None,
+):
+    if recipients is None:
+        recipients = [PlayerId.ONE, PlayerId.TWO, PlayerId.THREE, PlayerId.FOUR]
+    for h_p in recipients:
         safe_call(
             trigger.new_effect.send_chat,
             source_player=h_p,
@@ -252,7 +269,10 @@ def add_guarded_camp_with_leash(
     occupied_tiles: set[tuple[int, int]],
     detect_radius: int = 20,
     detect_y2_max: int | None = None,
+    detect_players: list[PlayerId] | None = None,
 ):
+    if detect_players is None:
+        detect_players = [PlayerId.ONE, PlayerId.TWO, PlayerId.THREE, PlayerId.FOUR]
     x1, y1 = max(0, cx - detect_radius), max(0, cy - detect_radius)
     x2, dy2 = min(MAP_SIZE - 1, cx + detect_radius), min(MAP_SIZE - 1, cy + detect_radius)
     if detect_y2_max is not None:
@@ -292,7 +312,7 @@ def add_guarded_camp_with_leash(
     safe_call(t_spawn.new_effect.activate_trigger, trigger_id=t_leash.trigger_id)
 
     detect_triggers = []
-    for h_p in [PlayerId.ONE, PlayerId.TWO, PlayerId.THREE, PlayerId.FOUR]:
+    for h_p in detect_players:
         t_detect = tm.add_trigger(f"Garrison_Detect_{name}_P{h_p.value}", enabled=False, looping=False)
         safe_call(
             t_detect.new_condition.objects_in_area,
@@ -367,6 +387,69 @@ def add_spawn_and_attack_effect(trigger, ai_player: PlayerId, units_spec: list[t
             location_x=target_x,
             location_y=target_y,
         )
+
+
+def scale_comp_by_factor(comp: list[tuple[int, int]], factor: float) -> list[tuple[int, int]]:
+    if any(cnt < 0 for _, cnt in comp):
+        raise ValueError(f"Ujemna liczebnosc w kompozycji: {comp}")
+    if factor <= 0:
+        raise ValueError(f"Nieprawidlowy mnoznik skalowania: {factor}")
+    active_comp = [(u_id, cnt) for u_id, cnt in comp if cnt > 0]
+    if not active_comp or factor == 1.0:
+        return list(active_comp)
+
+    pct = round(factor * 100)
+    total_orig = sum(cnt for _, cnt in active_comp)
+    raw_target = max(1, (total_orig * pct + 50) // 100)
+
+    min_reqs = []
+    max_caps = []
+    allocations = []
+    remainders = []
+    for idx, (u_id, cnt) in enumerate(active_comp):
+        if u_id == FINAL_BOSS_HERO_ID:
+            min_req = 1
+            max_cap = 1
+            base_alloc = 1
+            rem = -1
+        else:
+            spec = ENEMY_UNIT_REGISTRY.get(u_id)
+            min_req = 1 if (spec is not None and spec.mandatory_min_one) else 0
+            max_cap = None
+            base_alloc = max(min_req, (cnt * pct) // 100)
+            rem = (cnt * pct) - base_alloc * 100
+        min_reqs.append(min_req)
+        max_caps.append(max_cap)
+        allocations.append(base_alloc)
+        remainders.append((rem, idx))
+
+    effective_target = max(raw_target, sum(min_reqs))
+    diff = effective_target - sum(allocations)
+
+    if diff > 0:
+        order = [
+            i for i in sorted(range(len(active_comp)), key=lambda i: (remainders[i][0], -i), reverse=True)
+            if max_caps[i] is None or allocations[i] < max_caps[i]
+        ]
+        if order:
+            for step in range(diff):
+                allocations[order[step % len(order)]] += 1
+    elif diff < 0:
+        order = sorted(range(len(active_comp)), key=lambda i: (remainders[i][0], i))
+        to_reduce = -diff
+        while to_reduce > 0:
+            progressed = False
+            for i in order:
+                if to_reduce <= 0:
+                    break
+                if allocations[i] > min_reqs[i]:
+                    allocations[i] -= 1
+                    to_reduce -= 1
+                    progressed = True
+            if not progressed:
+                break
+
+    return [(u_id, cnt) for (u_id, _), cnt in zip(active_comp, allocations) if cnt > 0]
 
 
 def scale_comp_for_level(comp: list[tuple[int, int]], level: int) -> list[tuple[int, int]]:
@@ -462,6 +545,7 @@ def enforce_specialized_unit_caps(trig, ai_players: list[PlayerId]) -> None:
 def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
     ai_players = ctx["ai_players"]
     allied_citadel = ctx["allied_citadel"]
+    ally_players = ctx["ally_players"]
     balance_king = ctx["balance_king"]
     east_breach_trees = ctx["east_breach_trees"]
     gate_center = ctx["gate_center"]
@@ -487,30 +571,38 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
     s_g3_east = ctx["s_g3_east"]
     s_g3_north = ctx["s_g3_north"]
     tm = ctx["tm"]
+    variant = ctx["variant"]
+
+    team1_players = human_players + ally_players
+    horde_scale = variant.horde_scale
 
     t_init = tm.add_trigger("01_Init_Diplomacy_And_Cartography", enabled=True, looping=False)
 
-    research_techs(t_init, human_players, [TECH_CARTOGRAPHY])
+    research_techs(t_init, team1_players, [TECH_CARTOGRAPHY])
     safe_modify_attribute(t_init, PlayerId.ONE, MAP_REVEALER_ID, ATTR_LINE_OF_SIGHT, Operation.SET, 4)
 
     safe_modify_attribute(t_init, PlayerId.ONE, UnitInfo.KING.ID, ATTR_HIT_POINTS, Operation.SET, 9999)
     safe_modify_attribute(t_init, PlayerId.ONE, UnitInfo.KING.ID, ATTR_REGENERATION_RATE, Operation.SET, 5000)
-    safe_modify_attribute(t_init, PlayerId.TWO, UnitInfo.KING.ID, ATTR_HIT_POINTS, Operation.SET, 9999)
-    safe_modify_attribute(t_init, PlayerId.TWO, UnitInfo.KING.ID, ATTR_REGENERATION_RATE, Operation.SET, 5000)
+    safe_modify_attribute(t_init, variant.qm_owner, UnitInfo.KING.ID, ATTR_HIT_POINTS, Operation.SET, 9999)
+    safe_modify_attribute(t_init, variant.qm_owner, UnitInfo.KING.ID, ATTR_REGENERATION_RATE, Operation.SET, 5000)
 
-    safe_modify_attribute(t_init, PlayerId.TWO, FEITORIA_ID, ATTR_HIT_POINTS, Operation.ADD, 3000)
-    add_player_resource(t_init, PlayerId.TWO, RES_BONUS_POP_CAP, 20)
+    safe_modify_attribute(t_init, variant.citadel_owner, FEITORIA_ID, ATTR_HIT_POINTS, Operation.ADD, 3000)
+    add_player_resource(t_init, variant.citadel_owner, RES_BONUS_POP_CAP, 20)
+    start_bonus_pop = variant.pop_cap - 250
+    if start_bonus_pop > 0:
+        for h_p in human_players:
+            add_player_resource(t_init, h_p, RES_BONUS_POP_CAP, start_bonus_pop)
 
     palisade_gate_ids = sorted({
         PALISADE_GATE_SW_NE_ID,
         PALISADE_GATE_NW_SE_ID,
         *(b.ID for k, b in BuildingInfo.__members__.items() if "PALISADE_GATE" in k),
     })
-    for h1 in human_players:
+    for h1 in team1_players:
         safe_modify_attribute(t_init, h1, FORTIFIED_PALISADE_ID, ATTR_HIT_POINTS, Operation.ADD, 600)
         for pg_id in palisade_gate_ids:
             safe_modify_attribute(t_init, h1, pg_id, ATTR_HIT_POINTS, Operation.ADD, 600)
-        for h2 in human_players:
+        for h2 in team1_players:
             if h1 != h2:
                 safe_call(t_init.new_effect.change_diplomacy, source_player=h1, target_player=h2, diplomacy=DiplomacyState.ALLY)
         for ai in ai_players:
@@ -522,6 +614,12 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
             if ai1 != ai2:
                 safe_call(t_init.new_effect.change_diplomacy, source_player=ai1, target_player=ai2, diplomacy=DiplomacyState.ALLY)
 
+    if ally_players:
+        research_techs(t_init, ally_players, [TECH_FEUDAL_AGE, TECH_CASTLE_AGE, TECH_MURDER_HOLES, TECH_MASONRY])
+        if PlayerId.THREE in ally_players:
+            safe_modify_attribute(t_init, PlayerId.THREE, BuildingInfo.CASTLE.ID, ATTR_HIT_POINTS, Operation.ADD, 2000)
+            safe_modify_attribute(t_init, PlayerId.THREE, BuildingInfo.GUARD_TOWER.ID, ATTR_HIT_POINTS, Operation.ADD, 500)
+
     research_techs(t_init, ai_players, [TECH_FEUDAL_AGE, TECH_CASTLE_AGE, TECH_IMPERIAL_AGE])
     research_techs(t_init, [PlayerId.EIGHT], [TECH_FAITH])
 
@@ -532,6 +630,12 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
         ai_players,
         [TECH_FORGING, TECH_SCALE_MAIL, TECH_SCALE_BARDING, TECH_FLETCHING, TECH_BLOODLINES],
     )
+    if ally_players:
+        research_techs(
+            t_ai_smith_feudal,
+            ally_players,
+            [TECH_FORGING, TECH_SCALE_MAIL, TECH_FLETCHING, TECH_PIKEMAN, TECH_CROSSBOWMAN],
+        )
     for ai_p in ai_players:
         safe_modify_attribute(t_ai_smith_feudal, ai_p, HUSSAR_ID, ATTR_HIT_POINTS, Operation.SUBTRACT, 20)
         safe_modify_attribute(t_ai_smith_feudal, ai_p, ELITE_BATTLE_ELEPHANT_ID, ATTR_HIT_POINTS, Operation.SUBTRACT, 20)
@@ -553,6 +657,12 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
             TECH_FAITH,
         ],
     )
+    if ally_players:
+        research_techs(
+            t_ai_smith_castle,
+            ally_players,
+            [TECH_IRON_CASTING, TECH_CHAIN_MAIL, TECH_SQUIRES, TECH_BODKIN_ARROW, TECH_BALLISTICS, TECH_FAITH],
+        )
     enforce_specialized_unit_caps(t_ai_smith_castle, ai_players)
 
     t_ai_smith_imp = tm.add_trigger("01f_AI_Techs_Imperial_34m30s", enabled=True, looping=False)
@@ -569,12 +679,28 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
             TECH_SIEGE_ENGINEERS,
         ],
     )
+    if ally_players:
+        research_techs(
+            t_ai_smith_imp,
+            ally_players,
+            [
+                TECH_IMPERIAL_AGE,
+                TECH_BLAST_FURNACE,
+                TECH_PLATE_MAIL,
+                TECH_BRACER,
+                TECH_CHEMISTRY,
+                TECH_ARCHITECTURE,
+                TECH_HALBERDIER,
+                TECH_ARBALESTER,
+                TECH_KEEP,
+            ],
+        )
     enforce_specialized_unit_caps(t_ai_smith_imp, ai_players)
 
     building_labels = [
         (balance_king, "Inzynier Balansu (Gora = Trudniej, Dol = Latwiej)"),
-        (p2_qm_king, "Kwatermistrz Twierdzy P2 (Gora = Wsparcie Militarne, Dol = Konwoj Eko)"),
-        (allied_citadel, "Cytadela Sojuszu P2 (Serce Twierdzy - Broncie jej!)"),
+        (p2_qm_king, f"Kwatermistrz Twierdzy P{variant.qm_owner.value} (Gora = Wsparcie Militarne, Dol = Konwoj Eko)"),
+        (allied_citadel, f"Cytadela Sojuszu P{variant.citadel_owner.value} (Serce Twierdzy - Broncie jej!)"),
         (q1_bldg, "Q1: Karawanseraj (Buduje Mur Handlowy, +30 Pop, +20% Eko)"),
         (q2_bldg, "Q2: Klif Artylerii (+2 Zasiegu, +4 Ataku, Szybkosc)"),
         (q3_bldg, "Q3: Skarbiec (+20 Pop i Duzy Staly Dochod)"),
@@ -595,7 +721,8 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
 
     send_highlight_chat(
         t_init, "<YELLOW>",
-        "=== KRONIKI RUBIEZY v7.0.5 === Inzynier Balansu P1 czeka w Sanktuarium (4, 138), a Kwatermistrz P2 w komnacie (4, 164) [od 10:00]! W panelu Celow (Objectives) dziala ZEGAR FALI oraz skrot zasad TL;DR!",
+        f"=== KRONIKI RUBIEZY v7.1.0 ({variant.player_count}P) === Inzynier Balansu P1 czeka w Sanktuarium (4, 138), a Kwatermistrz P2 w komnacie (4, 164) [od 10:00]! W panelu Celow (Objectives) dziala ZEGAR FALI oraz skrot zasad TL;DR!",
+        recipients=human_players,
     )
 
     t_mutate = tm.add_trigger("01b_Apply_Specialized_Unit_Archetypes", enabled=True, looping=False)
@@ -687,55 +814,65 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
     camp_leash_handles = {
         "Quest1_Caravan": add_guarded_camp_with_leash(
             tm, t_arm_garrisons, "Quest1_Caravan", PlayerId.FIVE, *q1_pos,
-            units_spec=[(UnitInfo.STEPPE_LANCER.ID, 12), (UnitInfo.CROSSBOWMAN.ID, 10), (ELITE_BERSERK_ID, 4)],
+            units_spec=scale_comp_by_factor([(UnitInfo.STEPPE_LANCER.ID, 12), (UnitInfo.CROSSBOWMAN.ID, 10), (ELITE_BERSERK_ID, 4)], horde_scale),
             occupied_tiles=occupied_tiles,
             detect_radius=14,
             detect_y2_max=191,
+            detect_players=human_players,
         ),
         "Quest2_SniperCliff": add_guarded_camp_with_leash(
             tm, t_arm_garrisons, "Quest2_SniperCliff", PlayerId.SIX, *q2_pos,
-            units_spec=[(UnitInfo.ELITE_JANISSARY.ID, 6), (SIEGE_ONAGER_ID, 1), (UnitInfo.HALBERDIER.ID, 14)],
+            units_spec=scale_comp_by_factor([(UnitInfo.ELITE_JANISSARY.ID, 6), (SIEGE_ONAGER_ID, 1), (UnitInfo.HALBERDIER.ID, 14)], horde_scale),
             occupied_tiles=occupied_tiles,
+            detect_players=human_players,
         ),
         "Quest3_SiegeVault": add_guarded_camp_with_leash(
             tm, t_arm_garrisons, "Quest3_SiegeVault", PlayerId.EIGHT, *q3_pos,
-            units_spec=[(UnitInfo.HALBERDIER.ID, 18), (ELITE_BATTLE_ELEPHANT_ID, 2), (UnitInfo.ARBALESTER.ID, 14)],
+            units_spec=scale_comp_by_factor([(UnitInfo.HALBERDIER.ID, 18), (ELITE_BATTLE_ELEPHANT_ID, 2), (UnitInfo.ARBALESTER.ID, 14)], horde_scale),
             occupied_tiles=occupied_tiles,
+            detect_players=human_players,
         ),
         "Quest4_BloodAltar": add_guarded_camp_with_leash(
             tm, t_arm_garrisons, "Quest4_BloodAltar", PlayerId.SEVEN, *q4_pos,
-            units_spec=[(UnitInfo.PALADIN.ID, 14), (ELITE_BATTLE_ELEPHANT_ID, 2), (UnitInfo.HALBERDIER.ID, 12)],
+            units_spec=scale_comp_by_factor([(UnitInfo.PALADIN.ID, 14), (ELITE_BATTLE_ELEPHANT_ID, 2), (UnitInfo.HALBERDIER.ID, 12)], horde_scale),
             occupied_tiles=occupied_tiles,
+            detect_players=human_players,
         ),
         "G1_North": add_guarded_camp_with_leash(
             tm, t_arm_garrisons, "Settle_G1_North", PlayerId.FIVE, *s_coords["G1_North"],
-            units_spec=[(UnitInfo.PIKEMAN.ID, 14), (ELITE_BERSERK_ID, 6), (UnitInfo.CROSSBOWMAN.ID, 8)],
+            units_spec=scale_comp_by_factor([(UnitInfo.PIKEMAN.ID, 14), (ELITE_BERSERK_ID, 6), (UnitInfo.CROSSBOWMAN.ID, 8)], horde_scale),
             occupied_tiles=occupied_tiles,
+            detect_players=human_players,
         ),
         "G1_East": add_guarded_camp_with_leash(
             tm, t_arm_garrisons, "Settle_G1_East", PlayerId.FIVE, *s_coords["G1_East"],
-            units_spec=[(UnitInfo.HUSKARL.ID, 12), (UnitInfo.PIKEMAN.ID, 10), (FLAMING_CAMEL_ID, 3)],
+            units_spec=scale_comp_by_factor([(UnitInfo.HUSKARL.ID, 12), (UnitInfo.PIKEMAN.ID, 10), (FLAMING_CAMEL_ID, 3)], horde_scale),
             occupied_tiles=occupied_tiles,
+            detect_players=human_players,
         ),
         "G2_Snipers": add_guarded_camp_with_leash(
             tm, t_arm_garrisons, "Settle_G2_Snipers", PlayerId.SIX, *s_coords["G2_Snipers"],
-            units_spec=[(UnitInfo.ELITE_JANISSARY.ID, 7), (SIEGE_ONAGER_ID, 2), (UnitInfo.HALBERDIER.ID, 16)],
+            units_spec=scale_comp_by_factor([(UnitInfo.ELITE_JANISSARY.ID, 7), (SIEGE_ONAGER_ID, 2), (UnitInfo.HALBERDIER.ID, 16)], horde_scale),
             occupied_tiles=occupied_tiles,
+            detect_players=human_players,
         ),
         "G2_Mages": add_guarded_camp_with_leash(
             tm, t_arm_garrisons, "Settle_G2_Mages", PlayerId.SEVEN, *s_coords["G2_Mages"],
-            units_spec=[(UnitInfo.CAVALIER.ID, 14), (HUSSAR_ID, 8), (IMAM_UNIT_ID, 1)],
+            units_spec=scale_comp_by_factor([(UnitInfo.CAVALIER.ID, 14), (HUSSAR_ID, 8), (IMAM_UNIT_ID, 1)], horde_scale),
             occupied_tiles=occupied_tiles,
+            detect_players=human_players,
         ),
         "G3_North": add_guarded_camp_with_leash(
             tm, t_arm_garrisons, "Settle_G3_North", PlayerId.EIGHT, *s_coords["G3_North"],
-            units_spec=[(ELITE_BATTLE_ELEPHANT_ID, 3), (UnitInfo.HALBERDIER.ID, 20), (UnitInfo.PALADIN.ID, 12)],
+            units_spec=scale_comp_by_factor([(ELITE_BATTLE_ELEPHANT_ID, 3), (UnitInfo.HALBERDIER.ID, 20), (UnitInfo.PALADIN.ID, 12)], horde_scale),
             occupied_tiles=occupied_tiles,
+            detect_players=human_players,
         ),
         "G3_East": add_guarded_camp_with_leash(
             tm, t_arm_garrisons, "Settle_G3_East", PlayerId.EIGHT, *s_coords["G3_East"],
-            units_spec=[(ELITE_BATTLE_ELEPHANT_ID, 3), (UnitInfo.ARBALESTER.ID, 20), (SIEGE_ONAGER_ID, 2)],
+            units_spec=scale_comp_by_factor([(ELITE_BATTLE_ELEPHANT_ID, 3), (UnitInfo.ARBALESTER.ID, 20), (SIEGE_ONAGER_ID, 2)], horde_scale),
             occupied_tiles=occupied_tiles,
+            detect_players=human_players,
         ),
     }
 
@@ -772,6 +909,7 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
         t_shield_on, "<PURPLE>",
         "[LOKALNA AURA MAGA]: Arcymag na przedpolu Bramy Centralnej dal kolumnie P7 +8/+8 Pancerza oraz leczy (+25 HP/3s) jednostki Hordy w tej strefie! Skupcie na nim ogien!",
         flare_x=114, flare_y=114,
+        recipients=human_players,
     )
 
     safe_call(t_mage_heal_pulse.new_condition.timer, timer=3)
@@ -802,6 +940,7 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
         t_mage_beacon, "<PURPLE>",
         "[FLARA - ARCYMAG TARCZY]: Arcymag (P7 - 240 HP, regen 5 HP/s) w kregu pochodni przed Brama Centralna leczy (+25 HP/3s) i utrzymuje +8/+8 Pancerza na kolumnie P7!",
         flare_x=114, flare_y=114,
+        recipients=human_players,
     )
 
     safe_call(
@@ -822,6 +961,7 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
     send_highlight_chat(
         t_shield_off, "<GREEN>",
         "[BARIERA PRZELAMANA]: Arcymag zabity! Kolumna P7 traci +8/+8 Pancerza, a leczenie w strefie Bramy Centralnej wygasa!",
+        recipients=human_players,
     )
 
     t_push_inside = tm.add_trigger("02e_Push_Gate_Units_Deep_Into_Base", enabled=False, looping=True)
@@ -859,6 +999,7 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
     send_highlight_chat(
         t_enable_esc1, "<ORANGE>",
         f"[WZROST SILY HORDY - BIEG 1]: Rozpoczyna sie mobilizacja Hordy (+{BALANCE['escalation_hp_add']} HP i +{BALANCE['escalation_atk_add']} Ataku co 5 min do 35:18)!",
+        recipients=human_players,
     )
 
     t_escalate1 = tm.add_trigger("04b_Global_Horde_Escalation_Every_5m", enabled=False, looping=True)
@@ -871,6 +1012,7 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
     send_highlight_chat(
         t_escalate1, "<ORANGE>",
         f"[WZROST SILY HORDY]: Jednostki Hordy otrzymuja +{BALANCE['escalation_hp_add']} HP oraz +{BALANCE['escalation_atk_add']} Ataku!",
+        recipients=human_players,
     )
 
     t_enable_esc2 = tm.add_trigger("04c_Enable_LateGame_Escalation_At_45m", enabled=True, looping=False)
@@ -879,6 +1021,7 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
     send_highlight_chat(
         t_enable_esc2, "<RED>",
         f"[FURIA LATE-GAME - BIEG 2]: Horda przechodzi na drugi bieg mobilizacji (+{BALANCE['late_escalation_hp_add']} HP i +{BALANCE['late_escalation_atk_add']} Ataku co 5 min do 55:18)!",
+        recipients=human_players,
     )
 
     t_escalate2 = tm.add_trigger("04d_LateGame_Horde_Overdrive_Every_5m", enabled=False, looping=True)
@@ -891,6 +1034,7 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
     send_highlight_chat(
         t_escalate2, "<RED>",
         f"[FURIA LATE-GAME]: Horda wchodzi w faze pelnej mobilizacji (+{BALANCE['late_escalation_hp_add']} HP, +{BALANCE['late_escalation_atk_add']} Ataku)!",
+        recipients=human_players,
     )
 
     t_enable_esc3 = tm.add_trigger("04e_Enable_Endgame_Escalation_At_55m", enabled=True, looping=False)
@@ -899,6 +1043,7 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
     send_highlight_chat(
         t_enable_esc3, "<RED>",
         f"[ESKALACJA ENDGAME - BIEG 3]: Elitarne dywizje Hordy wchodza w trzecia faze (+{BALANCE['endgame_escalation_hp_add']} HP i +{BALANCE['endgame_escalation_atk_add']} Ataku co 5 min do 65:30)!",
+        recipients=human_players,
     )
 
     t_escalate3 = tm.add_trigger("04f_Endgame_Horde_Escalation_Every_5m", enabled=False, looping=True)
@@ -911,6 +1056,7 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
     send_highlight_chat(
         t_escalate3, "<RED>",
         f"[ESKALACJA ENDGAME]: Elitarne dywizje Hordy zyskuja kolejne +{BALANCE['endgame_escalation_hp_add']} HP i +{BALANCE['endgame_escalation_atk_add']} Ataku!",
+        recipients=human_players,
     )
 
     t_cap_esc = tm.add_trigger("04g_Cap_All_Time_Escalation_At_65m", enabled=True, looping=False)
@@ -921,6 +1067,7 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
     send_highlight_chat(
         t_cap_esc, "<AQUA>",
         "[ESKALACJA HORDY] Horda osiągnęła maksymalny pułap furii czasowej (+67 HP, +9 Ataku) — statystyki wrogów nie rosną już z czasem!",
+        recipients=human_players,
     )
 
     # ==============================================================================
@@ -930,7 +1077,14 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
         "G1_North": [], "G1_East": [], "G2_Snipers": [], "G2_Mages": [], "G3_North": [], "G3_East": [],
     }
 
-    eco_raid_targets = [(32, 118), (76, 120), (32, 168), (76, 172)]
+    if variant.player_count == 4:
+        eco_raid_targets = [(32, 118), (76, 120), (32, 168), (76, 172)]
+    elif variant.player_count == 3:
+        eco_raid_targets = [(32, 118), (76, 120), (76, 170)]
+    else:
+        eco_raid_targets = [(76, 170), (76, 120)]
+    endless_north_eco_target = (32, 118) if PlayerId.THREE in human_players else (76, 120)
+    endless_east_eco_target = (76, 172) if PlayerId.FOUR in human_players else (76, 170)
     deep_target_north = (48, 138)
     deep_target_center = (54, 146)
     deep_target_east = (68, 162)
@@ -979,12 +1133,12 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
     t_endless_sapper = tm.add_trigger("03_Endless_Forest_Breach_Assault", enabled=False, looping=False)
     add_spawn_and_attack_effect(
         t_endless_sapper, PlayerId.SIX,
-        [(SIEGE_ONAGER_ID, 2), (UnitInfo.HALBERDIER.ID, 14), (UnitInfo.ELITE_JANISSARY.ID, 8)],
+        scale_comp_by_factor([(SIEGE_ONAGER_ID, 2), (UnitInfo.HALBERDIER.ID, 14), (UnitInfo.ELITE_JANISSARY.ID, 8)], horde_scale),
         spawn_x=78, spawn_y=94, target_x=68, target_y=130,
     )
     add_spawn_and_attack_effect(
         t_endless_sapper, PlayerId.SIX,
-        [(SIEGE_ONAGER_ID, 2), (UnitInfo.HALBERDIER.ID, 14), (UnitInfo.ARBALESTER.ID, 10)],
+        scale_comp_by_factor([(SIEGE_ONAGER_ID, 2), (UnitInfo.HALBERDIER.ID, 14), (UnitInfo.ARBALESTER.ID, 10)], horde_scale),
         spawn_x=115, spawn_y=140, target_x=68, target_y=146,
     )
     safe_call(t_endless_sapper.new_effect.deactivate_trigger, trigger_id=t_endless_sapper.trigger_id)
@@ -997,6 +1151,7 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
         t_end_ann, "<RED>",
         "=== [TRYB ENDLESS - NIESKONCZONA HORDA] === Horda rzuca do walki wszystkie rezerwy! Zniszczcie pozostale Settlementy, aby wygrac!",
         flare_x=gate_center[0], flare_y=gate_center[1],
+        recipients=human_players,
     )
 
     t_end_gate_ann = tm.add_trigger("03_Endless_Announce_Gate", enabled=True, looping=False)
@@ -1016,11 +1171,11 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
         for lvl, tag in diff_tags.items():
             t_end_var = tm.add_trigger(f"03_Endless_{s_key}_Diff_{tag}", enabled=False, looping=False)
             safe_call(t_end_var.new_condition.trigger_active, trigger_id=state_markers[lvl].trigger_id)
-            end_army = scale_comp_for_level(endless_settlement_comps[s_key], lvl)
+            end_army = scale_comp_for_level(scale_comp_by_factor(endless_settlement_comps[s_key], horde_scale), lvl)
             add_spawn_and_attack_effect(t_end_var, ai_p, end_army, spawn_x=sx, spawn_y=sy, target_x=tx, target_y=ty)
 
             if s_key == "G3_East":
-                scaled_trade = scale_comp_for_level(endless_trade_base_comp, lvl)
+                scaled_trade = scale_comp_for_level(scale_comp_by_factor(endless_trade_base_comp, horde_scale), lvl)
                 add_spawn_and_attack_effect(
                     t_end_var, PlayerId.EIGHT, scaled_trade,
                     spawn_x=162, spawn_y=180, target_x=96, target_y=194,
@@ -1029,9 +1184,12 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
                     t_end_var, "<ORANGE>",
                     "[ATAK NA SZLAK HANDLOWY!]: Wydzielony korpus Hordy z taranami uderza na Mur Handlowy na poludniu (162, 184)!",
                     flare_x=162, flare_y=184,
+                    recipients=human_players,
                 )
             elif s_key == "G2_Mages":
-                scaled_raiders = scale_comp_for_level([(HUSSAR_ID, w14_def.raider_count)], lvl)
+                scaled_raiders = scale_comp_for_level(
+                    scale_comp_by_factor([(HUSSAR_ID, w14_def.raider_count)], horde_scale), lvl
+                )
                 total_r = sum(cnt for _, cnt in scaled_raiders)
                 n_north = (total_r + 1) // 2
                 n_east = total_r // 2
@@ -1039,14 +1197,14 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
                     add_spawn_and_attack_effect(
                         t_end_var, PlayerId.SEVEN, [(HUSSAR_ID, n_north)],
                         spawn_x=52, spawn_y=86,
-                        target_x=32, target_y=118,
+                        target_x=endless_north_eco_target[0], target_y=endless_north_eco_target[1],
                         ignore_frontline_move_only=True,
                     )
                 if n_east > 0:
                     add_spawn_and_attack_effect(
                         t_end_var, PlayerId.SEVEN, [(HUSSAR_ID, n_east)],
                         spawn_x=116, spawn_y=162,
-                        target_x=76, target_y=172,
+                        target_x=endless_east_eco_target[0], target_y=endless_east_eco_target[1],
                         ignore_frontline_move_only=True,
                     )
 
@@ -1073,13 +1231,14 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
         target_y: int,
     ):
         breach_variants = []
+        variant_base_comp = scale_comp_by_factor(base_comp, horde_scale)
         for lvl, tag in diff_tags.items():
             t_bvar = tm.add_trigger(f"{prefix_name}_Diff_{tag}", enabled=False, looping=False)
             safe_call(t_bvar.new_condition.trigger_active, trigger_id=state_markers[lvl].trigger_id)
             add_spawn_and_attack_effect(
                 t_bvar,
                 PlayerId.SIX,
-                scale_comp_for_level(base_comp, lvl),
+                scale_comp_for_level(variant_base_comp, lvl),
                 spawn_x=spawn_x,
                 spawn_y=spawn_y,
                 target_x=target_x,
@@ -1108,6 +1267,7 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
             t_ann, "<RED>",
             f"=== [{w_title}] === Po odparciu fali wyjdzcie w pole po Questy i Settlementy!",
             flare_x=gate_center[0], flare_y=gate_center[1],
+            recipients=human_players,
         )
 
         per_settlement_wave = [
@@ -1134,12 +1294,14 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
                 t_var = tm.add_trigger(f"03_W{w_num:02d}_{s_key}_Diff_{tag}", enabled=False, looping=False)
                 safe_call(t_var.new_condition.trigger_active, trigger_id=state_markers[lvl].trigger_id)
                 if comp:
-                    scaled_comp = scale_comp_for_level(comp, lvl)
+                    scaled_comp = scale_comp_for_level(scale_comp_by_factor(comp, horde_scale), lvl)
                     add_spawn_and_attack_effect(t_var, ai_p, scaled_comp, spawn_x=sx, spawn_y=sy, target_x=tx, target_y=ty)
 
                 if has_raiders:
                     eco_tx, eco_ty = eco_raid_targets[w_num % len(eco_raid_targets)]
-                    scaled_raiders = scale_comp_for_level([(HUSSAR_ID, w_def.raider_count)], lvl)
+                    scaled_raiders = scale_comp_for_level(
+                        scale_comp_by_factor([(HUSSAR_ID, w_def.raider_count)], horde_scale), lvl
+                    )
                     add_spawn_and_attack_effect(
                         t_var, PlayerId.SEVEN, scaled_raiders,
                         spawn_x=116 if w_num % 2 == 0 else 52,
@@ -1155,7 +1317,7 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
                         (UnitInfo.PALADIN.ID, pal_hca_cnt),
                         (UnitInfo.HEAVY_CAVALRY_ARCHER.ID, pal_hca_cnt),
                     ]
-                    scaled_trade = scale_comp_for_level(trade_raid_comp, lvl)
+                    scaled_trade = scale_comp_for_level(scale_comp_by_factor(trade_raid_comp, horde_scale), lvl)
                     add_spawn_and_attack_effect(
                         t_var, PlayerId.EIGHT, scaled_trade,
                         spawn_x=162, spawn_y=180, target_x=96, target_y=194,
@@ -1164,6 +1326,7 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
                         t_var, "<ORANGE>",
                         "[ATAK NA SZLAK HANDLOWY!]: Wydzielony korpus Hordy z taranami uderza na Mur Handlowy na poludniu (162, 184)!",
                         flare_x=162, flare_y=184,
+                        recipients=human_players,
                     )
 
                 all_settlement_wave_triggers[s_key].append(t_var)
@@ -1185,6 +1348,7 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
                 t_warn_forest_n_2m, "<ORANGE>",
                 "[ALARM SAPERSKI - 2 MINUTY!] Saperzy Hordy szykują wyłom w północnym lesie (78, 95)! Macie 2 minuty na przygotowanie obrony za lasem!",
                 flare_x=78, flare_y=95,
+                recipients=human_players,
             )
             all_settlement_wave_triggers["G2_Snipers"].append(t_warn_forest_n_2m)
 
@@ -1200,6 +1364,7 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
                 t_warn_forest_n, "<ORANGE>",
                 "[ALARM SAPERSKI] Za 30 sekund Saperzy Hordy wyrąbią wyłom w północnym lesie (78, 95)!",
                 flare_x=78, flare_y=98,
+                recipients=human_players,
             )
             all_settlement_wave_triggers["G2_Snipers"].append(t_warn_forest_n)
 
@@ -1217,6 +1382,7 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
                 t_breach_n, "<RED>",
                 "[PRZESIEKA WYRABANA!]: Onagery Hordy przebily przejscie przez polnocny las na (78, 100) i wlewaja sie na tyly bazy!",
                 flare_x=78, flare_y=102,
+                recipients=human_players,
             )
             all_settlement_wave_triggers["G2_Snipers"].append(t_breach_n)
 
@@ -1227,6 +1393,7 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
                 t_warn_forest_e_2m, "<ORANGE>",
                 "[ALARM SAPERSKI - 2 MINUTY!] Saperzy Hordy szykują wyłom we wschodnim lesie (109, 140)! Macie 2 minuty na przygotowanie obrony!",
                 flare_x=109, flare_y=140,
+                recipients=human_players,
             )
             all_settlement_wave_triggers["G2_Snipers"].append(t_warn_forest_e_2m)
 
@@ -1242,6 +1409,7 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
                 t_warn_forest_e, "<ORANGE>",
                 "[ALARM SAPERSKI] Za 30 sekund Saperzy Hordy wyrąbią wyłom we wschodnim lesie (109, 140)!",
                 flare_x=106, flare_y=140,
+                recipients=human_players,
             )
             all_settlement_wave_triggers["G2_Snipers"].append(t_warn_forest_e)
 
@@ -1259,6 +1427,7 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
                 t_breach_e, "<RED>",
                 "[DRUGA PRZESIEKA WYRABANA!]: Onagery Hordy przebily wschodni las na (104, 140)!",
                 flare_x=104, flare_y=140,
+                recipients=human_players,
             )
             all_settlement_wave_triggers["G2_Snipers"].append(t_breach_e)
 

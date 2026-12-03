@@ -1,4 +1,4 @@
-# ROADMAP.md — Plan Naprawczy i Rozwojowy (`Kroniki Rubieży: Horda` v6.2 -> v7.0.5)
+# ROADMAP.md — Plan Naprawczy i Rozwojowy (`Kroniki Rubieży: Horda` v6.2 -> v7.1.0)
 
 ## 0. Protokół Wykonawczy dla Agenta IDE (Antigravity / VS Code)
 1. **Atomowość etapów:** Realizuj podetapy ściśle po kolei (`Etap 0` -> `1A` -> `1B` -> `2` -> `3A` -> `3B` -> `3C` -> `4` -> `5` -> `6A` -> `6B` -> `6C` -> `7` -> `8`). **Zabrania się łączenia kilku podetapów (szczególnie 3A, 3B i 3C) w jedną edycję.**
@@ -623,3 +623,30 @@ Zaktualizuj `horda.md` oraz teksty w `populate_ingame_scenario_descriptions()` (
    - **Wymaganie architektoniczne pod `07a` (Finałowy Boss):** ponieważ skumulowana Furia Settlementów przestaje być stałą (`84 HP / 8 Atk`), każde wybranie opcji z Furią musi księgować przyznane bonusy w zmiennych scenariusza (`var_fury_hp_acc`, `var_fury_atk_acc`), a `07a_All_Settlements_Destroyed_Boss_Warning` musi obliczać połowę tej puli (`Operation.DIVIDE, 2`) i zdejmować ją z `PlayerId.EIGHT` za pomocą zweryfikowanego efektu **`modify_attribute_by_variable`** (zamiast sztywnej stałej `final_boss_fury_relief_hp = 42, atk = 4`).
 
 
+---
+
+## Plan Wdrożeniowy v7.1.0 (Etap R17 — Warianty `4P / 3P / 2P` i Pasywne Garnizony Sojusznicze) `[DONE / WDROŻONE]`
+
+- **`horde_config.py` i `generate_horde_quests_scenario.py`:** Wprowadzono `VARIANT_PROFILES` (`4P`, `3P`, `2P`) oraz `scale_eco_reward()`, wyeksportowano `OUTPUT_SCENARIO_3P` i `OUTPUT_SCENARIO_2P`, sparametryzowano `build_horde_scenario(player_count=4, output_path=None)` oraz dodano `build_all_horde_scenarios()` budujące domyślnie wszystkie 3 warianty do `SCENARIO_FOLDER`.
+- **Role, mapa i pasywne Garnizony Sojusznicze (`horde_map.py`, `horde_waves.py`, `horde_quests.py`):**
+  - W `3P` i `2P` gracz `P2` przejmuje bazę wschodnią `(76, 166)`, Bramę Wschodnią i Mur Handlowy `Q1` (zachowując Kwatermistrza w komnacie `(4, 164)`), natomiast `P4` staje się pasywnym Sojusznikiem AI (`NoneAi`, brak TC/wieśniaków) kontrolującym Cytadelę `Feitoria (54, 146)` oraz Market do handlu i bronionym przez Straż Cytadeli (`06f_Ally_P4_Citadel_*`, cykl `853s / 360s`, limit `12` w `3P` / `10` w `2P`).
+  - W `2P` dodatkowo `P3` staje się pasywnym Garnizonem Bramy Północnej (`NoneAi`, wzmocniony Zamek + 2 Wieże Strażnicze, brak TC/wieśniaków, cykl `733s / 300s`, limit `14`, triggery `06f_Ally_P3_North_*`), a `06f_Ally_Contain_Inside_Fortress` co `5s` pilnuje pozostawania garnizonów wewnątrz murów.
+  - Przeskalowano składy fal, wyłomów, rajdów i garnizonów przez `horde_scale` (`1.00 / 0.78 / 0.58`), nagrody ekonomiczne przez `eco_reward_mult` (`1.00 / 1.25 / 1.50`), populację (`250 / 275 / 325`), dodatkowych wieśniaków startowych (`0 / +1 / +2`), `q2_shield_heal` (`400 / 300 / 220`), `boss_regen_per_3s` (`180 / 135 / 100`) oraz ograniczono rotację Szakali wyłącznie do żywych TC graczy ludzkich.
+- **Weryfikacja (`test_horde_scenario.py`):** Utrzymano 32 asercje dla `4P` (`09_Diff_*` ID `595..602`) i dodano 4 testy dla `3P` i `2P` (`TestMultiPlayerVariants3PAnd2P`).
+
+---
+
+## Backlog Wariantów 2P/3P — Wykorzystanie Wolnych Slotów Graczy [PROPOZYCJA]
+
+1. **Przekupny Klan Najemników (`3P` / `2P`):**
+   - Wolny slot gracza AI startuje jako **Neutralny / Wrogi** wobec drużyny graczy i Hordy (albo z własnym małym obozem najemniczym na rubieżach mapy).
+   - Po wysłaniu określonego trybutu złota (lub interakcji z placówką Najemników) zmienia dyplomację na **Sojusznika** na stałe lub na określone okno fal, wysyłając lekkie oddziały rajdowe (np. konnicę / harcowników) na wyznaczone obozy Hordy, odciążając front na czas przełomowych fal.
+2. **Finansowanie Garnizonu Sojusznika (`P3` / `P4` w `3P` / `2P`):**
+   - Mechanika inwestycyjna pozwalająca graczom ludzkim przekazywać surowce (trybut lub dedykowane flagi wyboru w okolicach Cytadeli/Kwatermistrza) bezpośrednio na wzmocnienie pasywnych garnizonów `P4` (Cytadela) oraz `P3` (Brama Północna).
+   - Kolejne progi dofinansowania odblokowują sojusznikom wyższe technologie kuźni/uniwersytetu, zwiększają limit żywych obrońców w strefie oraz odblokowują cięższe jednostki (np. Czempionów, Puszkarzy lub Skorpionów w bramach).
+3. **Trzecia Strona Konfliktu / Buntownicy (tylko `2P`):**
+   - Wykorzystanie jednego z dwóch wolnych slotów (`P3`) w wariancie `2P` jako niezależnej frakcji **Buntowników / Łupieżców Rubieży** o wzajemnej wrogości zarówno z graczami (`P1–P2`), jak i z Hordą (`P5–P8`).
+   - Tworzy dynamiczne starcia trójstronne w strefie niczyjej: Buntownicy atakują wysunięte patrole Hordy i obozy przy ścieżkach, ale mogą też zagrozić konwojom handlowym graczy, jeśli ci nie zabezpieczą traktów lub nie zniszczą ich kryjówki.
+4. **Osobny slot dla Wielkiego Chana i Kuriera (`3P` / `2P`):**
+   - Przeniesienie finałowego Bossa (**Wielkiego Chana** oraz jednostek specjalnych eskorty lub **Kurierów**) z `P8` do dedykowanego wolnego slotu gracza (np. `P4` w `3P` lub `P3` w `2P`, o ile drugi wariant garnizonowy nie jest użyty).
+   - Zapewnia to pełną izolację statystyk, pancerza, technologii oraz logiki rozkazów Bossa od pętli smyczy obozowych `Garrison_Leash_*` i aury/Furii Settlementów przypisanej do `P8`.

@@ -1,7 +1,14 @@
-# SCENARIO DOSSIER — Kroniki Rubieży: Horda i Ekspedycje (v7.0.5)
+# SCENARIO DOSSIER — Kroniki Rubieży: Horda i Ekspedycje (v7.1.0)
 
-- **Plik wynikowy:** `Kroniki_Rubiezy_Horda_Coop.aoe2scenario` (`242 918` B, `1066` triggerów, `5350` obiektów startowych: `P0=5142, P1=37, P2=18, P3=26, P4=39, P5=13, P6=12, P7=10, P8=53`) | **Rozmiar mapy:** `200×200` (Olbrzymia) | **Horyzont rozgrywki:** 60–95 min *(Uwaga operacyjna: zapisywanie pliku `.aoe2scenario` do `OUTPUT_SCENARIO` podczas uruchamiania `test_horde_scenario.py` jest celowym mechanizmem auto-deployu do lokalnego katalogu gry autora)*
-- **Struktura drużyn:** 8 graczy aktywnych — Drużyna 1 (`P1–P4` Ludzie, `human=True`, `lock_civ=False`, `allied_victory=True`) vs Drużyna 2 (`P5–P8` AI, `human=False`, `lock_civ=True`, `allied_victory=True`, zasoby startowe `0/0/0/0`)
+- **Pliki wynikowe (warianty `4P`, `3P`, `2P`):**
+  - `4P` (`Kroniki_Rubiezy_Horda_Coop.aoe2scenario`): **`242 887` B**, **`1066` triggerów**, **`5350` obiektów startowych** (`P0=5142, P1=37, P2=18, P3=26, P4=39, P5=13, P6=12, P7=10, P8=53`), `09_Diff_*` ID `595..602`.
+  - `3P` (`Kroniki_Rubiezy_Horda_Coop_3P.aoe2scenario`): **`216 570` B**, **`1058` triggerów**, **`5225` obiektów startowych** (`P0=5029, P1=38, P2=41, P3=27, P4=2, P5=13, P6=12, P7=10, P8=53`), `09_Diff_*` ID `585..592`.
+  - `2P` (`Kroniki_Rubiezy_Horda_Coop_2P.aoe2scenario`): **`193 521` B**, **`1049` triggerów**, **`5057` obiektów startowych** (`P0=4871, P1=39, P2=42, P3=15, P4=2, P5=13, P6=12, P7=10, P8=53`), `09_Diff_*` ID `575..582`.
+  - **Rozmiar mapy:** `200×200` (Olbrzymia) | **Horyzont rozgrywki:** 60–95 min *(Uwaga operacyjna: zapisywanie plików `.aoe2scenario` do `OUTPUT_SCENARIOS` podczas uruchamiania `test_horde_scenario.py` jest celowym mechanizmem auto-deployu do lokalnego katalogu gry autora)*
+- **Struktura drużyn (`4P / 3P / 2P`, `active_players=8`):**
+  - `4P`: `P1–P4` Ludzie (`human=True`, `lock_civ=False`, `allied_victory=True`) vs `P5–P8` AI (`human=False`, `lock_civ=True`, `allied_victory=True`, zasoby startowe `0/0/0/0`).
+  - `3P`: `P1–P3` Ludzie (`+1` chłop = `7`, startowy `+25` Pop Cap -> maks. `275`, `P2` TC `(76, 166)` + Brama Wschodnia + Q1) + `P4` Pasywny Sojusznik AI (`NoneAi`, `Byzantines`, `CASTLE_AGE`, Cytadela `(54, 146)` + Market `(46, 148)`, Straż Cytadeli `<=12` w `06f_*`) vs `P5–P8` AI (`horde_scale=0.78`, `eco_reward_mult=1.25`, `q2_shield_heal=300`, `boss_regen_per_3s=135`).
+  - `2P`: `P1–P2` Ludzie (`+2` chłopi = `8`, startowy `+75` Pop Cap -> maks. `325`, `P2` TC `(76, 166)` + Brama Wschodnia + Q1) + `P3` Pasywny Sojusznik AI (`NoneAi`, `Britons`, `CASTLE_AGE`, Brama Północna + wzmocniony Zamek `(48, 110)` + 2 Wieże, garnizon `<=14`) + `P4` Pasywny Sojusznik AI (`NoneAi`, `Byzantines`, `CASTLE_AGE`, Cytadela + Market, Straż Cytadeli `<=10`) vs `P5–P8` AI (`horde_scale=0.58`, `eco_reward_mult=1.50`, `q2_shield_heal=220`, `boss_regen_per_3s=100`).
 - **Wymagane ustawienia lobby:**
   - Tryb: `Custom Scenario` | AI Difficulty: **`Extreme`** (wymagane dla poprawnego wyboru celów przez jednostki AI po skryptowym rozkazie)
   - Widoczność: `Normal` | Limit populacji: `200` (dynamicznie rośnie do `230` po Q1 i `250` po Q3) | Zasoby/Wiek startowy: `Standard`

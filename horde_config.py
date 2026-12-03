@@ -4,6 +4,7 @@ from pathlib import Path
 from AoE2ScenarioParser.datasets.buildings import BuildingInfo
 from AoE2ScenarioParser.datasets.heroes import HeroInfo
 from AoE2ScenarioParser.datasets.other import OtherInfo
+from AoE2ScenarioParser.datasets.players import PlayerId
 from AoE2ScenarioParser.datasets.projectiles import ProjectileInfo
 from AoE2ScenarioParser.datasets.units import UnitInfo
 
@@ -238,6 +239,30 @@ TECH_THUMB_RING = 437
 TECH_SIEGE_ENGINEERS = 377
 
 
+TECH_MASONRY = 50
+
+
+TECH_ARCHITECTURE = 51
+
+
+TECH_KEEP = 63
+
+
+TECH_CROSSBOWMAN = 100
+
+
+TECH_PIKEMAN = 197
+
+
+TECH_ARBALESTER = 237
+
+
+TECH_MURDER_HOLES = 322
+
+
+TECH_HALBERDIER = 429
+
+
 PLAYER_RANGED_UNITS = [
     UnitInfo.ARCHER.ID,
     UnitInfo.CROSSBOWMAN.ID,
@@ -408,30 +433,160 @@ PLAYER_PROD_BUILDINGS = [
 ]
 
 
-def populate_ingame_scenario_descriptions(scenario):
+@dataclass(frozen=True)
+class VariantProfile:
+    player_count: int
+    filename: str
+    human_players: tuple[PlayerId, ...]
+    ally_players: tuple[PlayerId, ...]
+    citadel_owner: PlayerId
+    qm_owner: PlayerId
+    q1_owner: PlayerId
+    horde_scale: float
+    pop_cap: int
+    extra_start_vills: int
+    eco_reward_mult: float
+    q2_shield_heal: int
+    boss_regen_per_3s: int
+    p4_citadel_guard_cap: int = 0
+    p3_north_guard_cap: int = 0
+
+
+VARIANT_PROFILES: dict[int, VariantProfile] = {
+    4: VariantProfile(
+        player_count=4,
+        filename="Kroniki_Rubiezy_Horda_Coop.aoe2scenario",
+        human_players=(PlayerId.ONE, PlayerId.TWO, PlayerId.THREE, PlayerId.FOUR),
+        ally_players=(),
+        citadel_owner=PlayerId.TWO,
+        qm_owner=PlayerId.TWO,
+        q1_owner=PlayerId.FOUR,
+        horde_scale=1.00,
+        pop_cap=250,
+        extra_start_vills=0,
+        eco_reward_mult=1.00,
+        q2_shield_heal=400,
+        boss_regen_per_3s=180,
+        p4_citadel_guard_cap=0,
+        p3_north_guard_cap=0,
+    ),
+    3: VariantProfile(
+        player_count=3,
+        filename="Kroniki_Rubiezy_Horda_Coop_3P.aoe2scenario",
+        human_players=(PlayerId.ONE, PlayerId.TWO, PlayerId.THREE),
+        ally_players=(PlayerId.FOUR,),
+        citadel_owner=PlayerId.FOUR,
+        qm_owner=PlayerId.TWO,
+        q1_owner=PlayerId.TWO,
+        horde_scale=0.78,
+        pop_cap=275,
+        extra_start_vills=1,
+        eco_reward_mult=1.25,
+        q2_shield_heal=300,
+        boss_regen_per_3s=135,
+        p4_citadel_guard_cap=12,
+        p3_north_guard_cap=0,
+    ),
+    2: VariantProfile(
+        player_count=2,
+        filename="Kroniki_Rubiezy_Horda_Coop_2P.aoe2scenario",
+        human_players=(PlayerId.ONE, PlayerId.TWO),
+        ally_players=(PlayerId.THREE, PlayerId.FOUR),
+        citadel_owner=PlayerId.FOUR,
+        qm_owner=PlayerId.TWO,
+        q1_owner=PlayerId.TWO,
+        horde_scale=0.58,
+        pop_cap=325,
+        extra_start_vills=2,
+        eco_reward_mult=1.50,
+        q2_shield_heal=220,
+        boss_regen_per_3s=100,
+        p4_citadel_guard_cap=10,
+        p3_north_guard_cap=14,
+    ),
+}
+
+
+def scale_eco_reward(amount: int, mult: float) -> int:
+    if mult == 1.0 or amount <= 0:
+        return amount
+    mult_pct = round(mult * 100)
+    return 5 * ((amount * mult_pct + 250) // 500)
+
+
+def populate_ingame_scenario_descriptions(scenario, variant: VariantProfile | None = None):
     mm_msg = getattr(scenario, "message_manager", None)
     if mm_msg is None:
         return
 
+    if variant is None:
+        variant = VARIANT_PROFILES[4]
+
+    citadel_label = "Feitorii P2" if variant.citadel_owner == PlayerId.TWO else "Feitorii Sojusznika P4"
+    scale_pct = round(variant.horde_scale * 100)
+    eco_pct = round(variant.eco_reward_mult * 100)
+    human_tag = f"P1-P{variant.player_count}"
+    t_res = {k: scale_eco_reward(v, variant.eco_reward_mult) for k, v in BALANCE["quest3_trickle"].items()}
+    qm_t1_f = scale_eco_reward(125, variant.eco_reward_mult)
+    qm_t1_w = scale_eco_reward(125, variant.eco_reward_mult)
+    qm_t1_g = scale_eco_reward(100, variant.eco_reward_mult)
+    qm_t2_res = scale_eco_reward(200, variant.eco_reward_mult)
+    qm_t3_res = scale_eco_reward(300, variant.eco_reward_mult)
+    poi1_res = scale_eco_reward(200, variant.eco_reward_mult)
+    poi2_res = scale_eco_reward(350, variant.eco_reward_mult)
+    poi3_res = scale_eco_reward(150, variant.eco_reward_mult)
+    g1_res = scale_eco_reward(700, variant.eco_reward_mult)
+    g2_res = scale_eco_reward(1000, variant.eco_reward_mult)
+    g3_res = scale_eco_reward(1500, variant.eco_reward_mult)
+
+    if variant.player_count == 4:
+        roles_tldr = (
+            "  * P1 (Niebieski): Brama Centralna + Krol w odizolowanym Sanktuarium (4, 138) (wejscie na flage zmienia trudnosc -2..+2).\n"
+            "  * P2 (Czerwony): Handel, obrona chlopow przed Szakalami + Krol-Kwatermistrz w odizolowanej komnacie (4, 164) (od 10:00 co 4 min rosnace wsparcie: 10-20m Male, 20-30m Srednie, 30m+ Duze).\n"
+            "  * P3 (Zielony): Brama Polnocna (uwaga: w 52:00 alarm 2 min, w 53:30 alarm 30s, a w 54:00 saperzy wyrabia wylom w polnocnym lesie!).\n"
+            "  * P4 (Zolty): Brama Wschodnia (w 74:00 alarm 2 min, w 75:30 alarm 30s, w 76:00 wylom we wschodnim lesie) + korytarz handlowy na poludniu.\n"
+        )
+        setup_lobby_line = f"- Gracze P1-P4 (ludzie, P2 najlepiej Hiszpanie) vs P5-P8 (AI Extreme). Skala Hordy: {scale_pct}%, limit pop: {variant.pop_cap}, nagrody eko: {eco_pct}%."
+        start_houses_line = "- Gracze P1, P3 i P4 startuja z 2 wybudowanymi domkami na polnoc od TC, a Gracz P2 z 6 domkami (kompensacja 20 popu zajmowanego przez Feitorie)."
+        q2_cannon_owner = "P3"
+    elif variant.player_count == 3:
+        roles_tldr = (
+            "  * P1 (Niebieski): Centrum (76, 124), Brama Centralna + Krol w odizolowanym Sanktuarium (4, 138) (zmiana trudnosci -2..+2).\n"
+            "  * P2 (Czerwony): Wschod (76, 166), Brama Wschodnia, Mur Handlowy Q1, handel + Krol-Kwatermistrz (4, 164) (od 10:00 co 4 min: 10-20m Male, 20-30m Srednie, 30m+ Duze).\n"
+            "  * P3 (Zielony): Polnoc (32, 122), Brama Polnocna (w 52:00 alarm 2 min, w 54:00 wylom w polnocnym lesie!) + najblizej Q2.\n"
+            "  * P4 (Zolty - Pasywny Sojusznik AI): Straz Cytadeli (54, 146) (uzupelniana co 6 min do 12 jedn. wewnatrz Twierdzy) + Targowisko (46, 148) do handlu.\n"
+        )
+        setup_lobby_line = f"- Gracze P1-P3 (ludzie, +1 chlop na start, P2 najlepiej Hiszpanie) + P4 (Pasywny Sojusznik AI) vs P5-P8 (AI Extreme). Skala Hordy: {scale_pct}%, limit pop: {variant.pop_cap}, nagrody eko: {eco_pct}%."
+        start_houses_line = "- Gracze P1-P3 startuja z 2 wybudowanymi domkami na polnoc od TC, 7 wiesniakami (+1 bonusowy) oraz +25 Bonus Pop Cap (max 275 po Q1 i Q3); Cytadela i jej populacja naleza do Sojusznika P4."
+        q2_cannon_owner = "P3"
+    else:
+        roles_tldr = (
+            "  * P1 (Niebieski): Centrum (76, 124), Brama Centralna + wsparcie Polnocy + Krol w Sanktuarium (4, 138) (zmiana trudnosci -2..+2).\n"
+            "  * P2 (Czerwony): Wschod (76, 166), Brama Wschodnia, Mur Handlowy Q1, handel + Krol-Kwatermistrz (4, 164) (od 10:00 co 4 min: 10-20m Male, 20-30m Srednie, 30m+ Duze).\n"
+            "  * P3 (Zielony - Pasywny Sojusznik AI): Garnizon Bramy Polnocnej (48, 100) ze wzmocnionym Zamkiem (48, 110) + 2 Wiezami (uzupelniany co 5 min do 14 jedn.).\n"
+            "  * P4 (Zolty - Pasywny Sojusznik AI): Straz Cytadeli (54, 146) (uzupelniana co 6 min do 10 jedn.) + Targowisko (46, 148) do handlu.\n"
+        )
+        setup_lobby_line = f"- Gracze P1-P2 (ludzie, +2 chlopow na start, P2 najlepiej Hiszpanie) + P3-P4 (Pasywni Sojusznicy AI) vs P5-P8 (AI Extreme). Skala Hordy: {scale_pct}%, limit pop: {variant.pop_cap}, nagrody eko: {eco_pct}%."
+        start_houses_line = "- Gracze P1-P2 startuja z 2 wybudowanymi domkami na polnoc od TC, 8 wiesniakami (+2 bonusowych) oraz +75 Bonus Pop Cap (max 325 po Q1 i Q3); Cytadela nalezy do P4, a Brama Polnocna do P3."
+        q2_cannon_owner = "P1"
+
     tldr_block = (
         "TL;DR (NAJWAZNIEJSZE ZASADY W 30 SEKUND):\n"
-        "- CEL GRY: Bron Cytadeli (Feitorii P2) w sercu bazy (54, 146) - jej utrata to natychmiastowa porazka wszystkich! Wyjdz za mury, zniszcz 6 Twierdz Hordy (G1-G3), a po 60s na powrot armii zgladz Wielkiego Chana Subotaia (4500 HP) przed Brama Centralna.\n"
-        "- USTAWIENIA I FALE: Gracze P1-P4 (ludzie, P2 najlepiej Hiszpanie) vs P5-P8 (AI Extreme). 14 fal od 8:30 do 92:00 (od F7 rozrzedzone co 6-8 min; potem Endless co 10 min od 102:00) - zegar do kolejnej fali i poziom trudnosci sa zawsze na gorze Objectives (a skrot zasad w zakladce Objectives!).\n"
-        "- ROLE GRACZY (P1-P4):\n"
-        "  * P1 (Niebieski): Brama Centralna + Krol w odizolowanym Sanktuarium (4, 138) (wejscie na flage zmienia trudnosc -2..+2).\n"
-        "  * P2 (Czerwony): Handel, obrona chlopow przed Szakalami + Krol-Kwatermistrz w odizolowanej komnacie (4, 164) (od 10:00 co 4 min rosnace wsparcie: 10-20m Male, 20-30m Srednie, 30m+ Duze).\n"
-        "  * P3 (Zielony): Brama Polnocna (uwaga: w 52:00 alarm 2 min, w 53:30 alarm 30s, a w 54:00 saperzy wyrabia wylom w polnocnym lesie!).\n"
-        "  * P4 (Zolty): Brama Wschodnia (w 74:00 alarm 2 min, w 75:30 alarm 30s, w 76:00 wylom we wschodnim lesie) + korytarz handlowy na poludniu.\n"
+        f"- CEL GRY: Bron Cytadeli ({citadel_label}) w sercu bazy (54, 146) - jej utrata to natychmiastowa porazka wszystkich! Wyjdz za mury, zniszcz 6 Twierdz Hordy (G1-G3), a po 60s na powrot armii zgladz Wielkiego Chana Subotaia (4500 HP) przed Brama Centralna.\n"
+        f"- USTAWIENIA I FALE: {setup_lobby_line[2:]} 14 fal od 8:30 do 92:00 (od F7 rozrzedzone co 6-8 min; potem Endless co 10 min od 102:00) - zegar do kolejnej fali i poziom trudnosci sa zawsze na gorze Objectives (a skrot zasad w zakladce Objectives!).\n"
+        f"- ROLE GRACZY ({variant.player_count}P Co-op):\n"
+        f"{roles_tldr}"
         "- WYPRAWY (SETTLEMENTY I QUESTY): Zburzenie kazdego Settlementu (G1-G3) daje surowce i na stale wylacza jego fale oraz jednostki specjalne (wywolujac jeden kontratak i Furie). Questy (Q1-Q4) daja potezne perki calej druzynie (Q1: mur i handel; Q2: rozbij 2 Baszty Bombardowe by zdjac tarcze Uniwersytetu -> bonus strzelcow/jazdy; Q3: staly dochod co 1 min; Q4: przetrwaj 30s odwetu -> +30% HP/pancerz i Wielki Klasztor).\n"
         "- 3 ZLOTE ZASADY W WALCE: (1) W pierwszej kolejnosci zabijaj Arcymaga (Imama) przed Brama Centralna (daje kolumnie P7 tarcze +8/+8 pancerza i leczy pobliskich wrogow +25 HP/3s!), (2) Chron wiesniakow pod TC przed szybkimi Szakalami (7 ataku!), (3) Nie buduj na polanach spawnu Hordy przed bramami (fala niszczy budynki w miejscu swojego pojawienia sie).\n\n"
     )
 
     instructions_text = (
-        "KRONIKI RUBIEZY: HORDA I EKSPEDYCJE (v7.0.5 - 4P Co-op)\n\n"
+        f"KRONIKI RUBIEZY: HORDA I EKSPEDYCJE (v7.1.0 - {variant.player_count}P Co-op)\n\n"
         f"{tldr_block}"
         "USTAWIENIA LOBBY I STARTU:\n"
+        f"{setup_lobby_line}\n"
         "- Gracze P5-P8 sa automatycznie skonfigurowani jako AI z zablokowanymi cywilizacjami (P5 Wikingowie, P6 Turcy, P7 Saraceni, P8 Persowie). Ustaw trudnosc AI na EKSTREMALNY (Extreme)!\n"
-        "- Gracze P1, P3 i P4 startuja z 2 wybudowanymi domkami na polnoc od TC, a Gracz P2 z 6 domkami (kompensacja 20 popu zajmowanego przez Feitorie).\n"
+        f"{start_houses_line}\n"
         "- W panelu Celow (Objectives) dziala ZEGAR FALI odliczajacy czas do kolejnego uderzenia co 30 sekund oraz dynamiczny znacznik aktualnego Poziomu Trudnosci.\n\n"
         "SANKTUARIUM BALANSU (Wspolrzedne 4, 138 na zachodniej krawedzi mapy - pelna izolacja klifami i pasem lasu):\n"
         "- Gracz 1 posiada odizolowanego Inzyniera Balansu (Krola) na (4, 138) w zamknietej komnacie 5x9 (x=2..6, y=134..142).\n"
@@ -440,15 +595,15 @@ def populate_ingame_scenario_descriptions(scenario):
         "- Dokladne poziomy trudnosci:\n"
         "  * Poziom -2 (Bardzo Latwy): -40% fal, -30% HP wroga.\n"
         "  * Poziom -1 (Latwy): -20% fal, -15% HP wroga.\n"
-        "  * Poziom  0 (Domyslny): 100% wielkosci fal i statystyk bazowych.\n"
+        "  * Poziom  0 (Domyslny): 100% wielkosci fal i statystyk bazowych wariantu.\n"
         "  * Poziom +1 (Trudny): +25% fal, +15 HP, +2 Ataku wroga.\n"
         "  * Poziom +2 (Ekstremalny): +50% fal, +30 HP, +4 Ataku wroga.\n"
         "- Po kazdej zmianie Krol jest automatycznie zatrzymywany i wraca na srodek (4, 138) (zmiana trudnosci jest dostepna w kazdym momencie gry, bez blokad).\n\n"
         "POSTERUNEK KWATERMISTRZA P2 (Wspolrzedne 4, 164 na zachodniej krawedzi mapy - pelna izolacja, odblokowywany w 10:00):\n"
         "- Gracz 2 (Czerwony) posiada Kwatermistrza (Krola P2 na 4, 164) w zamknietej komnacie 5x9 (x=2..6, y=160..168) z dwiema roznymi flagami rozkazow (odblokowanie w 10:00 po Fali 1, wspolny cooldown 240s / 4 min; dziala wylacznie po wejsciu Krolem P2 na flage):\n"
-        "  * Poziom 1 (10:00-20:00 - Maly Bonus): Flaga Polnocna (4, 161) = 4x Konkwistador + 1x Mangonel wokol (54, 149); Flaga Poludniowa (4, 167) = +125 Zywnosci/+125 Drewna/+100 Zlota dla kazdego P1-P4 (bez naprawy murow).\n"
-        "  * Poziom 2 (20:00-30:00 - Sredni Bonus): Flaga Polnocna (4, 161) = 4x Konkwistador + 2x Kolubryna; Flaga Poludniowa (4, 167) = +200 F/W/G dla kazdego P1-P4 oraz naprawa Twierdzy i Muru Handlowego Q1 (+250 HP).\n"
-        "  * Poziom 3 (od 30:00+ - Duzy Bonus): Flaga Polnocna (4, 161) = 6x Elitarny Konkwistador + 2x Kolubryna + 2x Taran Oblezniczy; Flaga Poludniowa (4, 167) = +300 F/W/G dla kazdego P1-P4 oraz naprawa Twierdzy i Muru Handlowego Q1 (+500 HP).\n\n"
+        f"  * Poziom 1 (10:00-20:00 - Maly Bonus): Flaga Polnocna (4, 161) = 4x Konkwistador + 1x Mangonel wokol (54, 149); Flaga Poludniowa (4, 167) = +{qm_t1_f} Zywnosci/+{qm_t1_w} Drewna/+{qm_t1_g} Zlota dla kazdego {human_tag} (bez naprawy murow).\n"
+        f"  * Poziom 2 (20:00-30:00 - Sredni Bonus): Flaga Polnocna (4, 161) = 4x Konkwistador + 2x Kolubryna; Flaga Poludniowa (4, 167) = +{qm_t2_res} F/W/G dla kazdego {human_tag} oraz naprawa Twierdzy i Muru Handlowego Q1 (+250 HP).\n"
+        f"  * Poziom 3 (od 30:00+ - Duzy Bonus): Flaga Polnocna (4, 161) = 6x Elitarny Konkwistador + 2x Kolubryna + 2x Taran Oblezniczy; Flaga Poludniowa (4, 167) = +{qm_t3_res} F/W/G dla kazdego {human_tag} oraz naprawa Twierdzy i Muru Handlowego Q1 (+500 HP).\n\n"
         "SZLAK HANDLOWY I PLAC GRACZY (Lewy dolny rog mapy x=2..24, y=176..198):\n"
         "- W lewym dolnym rogu bazy znajduje sie duzy, czysty Plac pod Targowiska graczy.\n"
         "- Zburzenie Q1 (Karawanseraj) stawia pojedyncze Targowisko sojusznicze w prawym rogu (195, 194) oraz buduje Kamienny Mur Obronny na y=186 (z 2-kratkowymi otworami wypadowymi na x=122..123 i x=170..171 oslonietych Basztami na y=184)!\n\n"
@@ -461,7 +616,7 @@ def populate_ingame_scenario_descriptions(scenario):
         "  * Twardy Limit (65:30): zatrzymuje cala eskalacje czasowa na pulapie +67 HP i +9 Ataku!\n"
         "- Od 47. minuty (Fale 8, 10, 13, 14 i Endless) wybrana fala wysyla szturm na SZLAK HANDLOWY w kierunku Bramy Handlowej.\n"
         "- W Falach 9 (54:00, alarmy 52:00 i 53:30) i 12 (76:00, alarmy 74:00 i 75:30) Saperzy P6 wyrabuja przesieki w lesie (6x11 na polnocy, 11x6 na wschodzie; sklady skalowane poziomem trudnosci)!\n"
-        "- FINALOWY BOSS FIGHT: Po zniszczeniu wszystkich 6 Settlementow Hordy wylacza sie aura Imama, morale wroga slabnie (P8 traci polowe Furii Settlementow: -42 HP i -4 Ataku) i macie 60 sekund na powrot armii pod Brama Centralna (104, 114), zanim Wielki Chan Subotai (4500 HP) uderzy z (116, 114) wsparty skrzydlami na Brame Polnocna (68, 60 -> 48, 136) i Wschodnia (116, 162 -> 68, 152). Dopoki w strefie bitwy (15..140, 85..185) zyje przynajmniej 1 Zelazny Slon gwardii P8, Chan regeneruje +180 HP co 3s! Zgladz Chana, aby wygrac!\n"
+        f"- FINALOWY BOSS FIGHT: Po zniszczeniu wszystkich 6 Settlementow Hordy wylacza sie aura Imama, morale wroga slabnie (P8 traci polowe Furii Settlementow: -42 HP i -4 Ataku) i macie 60 sekund na powrot armii pod Brama Centralna (104, 114), zanim Wielki Chan Subotai (4500 HP) uderzy z (116, 114) wsparty skrzydlami na Brame Polnocna (68, 60 -> 48, 136) i Wschodnia (116, 162 -> 68, 152). Dopoki w strefie bitwy (15..140, 85..185) zyje przynajmniej 1 Zelazny Slon gwardii P8, Chan regeneruje +{variant.boss_regen_per_3s} HP co 3s! Zgladz Chana, aby wygrac!\n"
     )
 
     hints_text = (
@@ -473,24 +628,24 @@ def populate_ingame_scenario_descriptions(scenario):
         "4. Mozdzierz Oblezniczy (Onager P6 - Glass Cannon): 70 HP (nie skaluje HP!), pancerz 0/3, szybkosc 0.58, 21 zasiegu, spowolniony lot pocisku (3.2), wybuch co 10s, MARTWA STREFA 6 kratek. Pociski maja Blast Attack Level = 2 (nie scinaja drzew wokol bram).\n"
         "5. Snajperzy (Janczarzy P6): 90 HP, 19 zasiegu, ~107 dmg w 1 cel.\n"
         "6. Berserkerzy i Kamikaze (P5): Szybkie jednostki szturmowe o zerowym pancerzu na strzaly.\n"
-        "7. Wielki Chan Subotai (P8 - Finalowy Boss): 4500 HP, 45 ataku, 8/10 pancerza, szybkosc 0.85. Po upadku 6 Settlementow wylacza sie aura Imama, morale Hordy slabnie (-42 HP, -4 ataku dla P8), a gracze dostaja 60s na przegrupowanie, po czym Boss pojawia sie z eskorta P8 (6x Zelazny Slon, 16x Paladyn, 4x Siege Ram) na (116, 114), 2x Arcymag P7 na (118, 122) oraz skrzydlami na Brame Polnocna (68, 60 -> 48, 136) i Wschodnia (116, 162 -> 68, 152) (po 10x Paladyn, 10x Heavy Cav Archer, 2x Siege Ram). Dopoki w strefie bitwy (15..140, 85..185) zyje choc 1 Zelazny Slon P8, Chan odzyskuje +180 HP co 3s - wybij najpierw gwardie sloni lub skup caly ogien na Chanie!\n"
+        f"7. Wielki Chan Subotai (P8 - Finalowy Boss): 4500 HP, 45 ataku, 8/10 pancerza, szybkosc 0.85. Po upadku 6 Settlementow wylacza sie aura Imama, morale Hordy slabnie (-42 HP, -4 ataku dla P8), a gracze dostaja 60s na przegrupowanie, po czym Boss pojawia sie z eskorta P8 na (116, 114), Arcymagami P7 na (118, 122) oraz skrzydlami na Brame Polnocna (68, 60 -> 48, 136) i Wschodnia (116, 162 -> 68, 152). Dopoki w strefie bitwy (15..140, 85..185) zyje choc 1 Zelazny Slon P8, Chan odzyskuje +{variant.boss_regen_per_3s} HP co 3s - wybij najpierw gwardie sloni lub skup caly ogien na Chanie!\n"
     )
 
     scouts_text = (
         "RAPORT ZWIADOWCZY - 4 QUESTY, 3 PUNKTY EKSPLORACYJNE (PoI) I 6 SETTLEMENTOW:\n"
         "- UWAGA: Kazdy wykonany Quest (Q1-Q4) daje potezne nagrody graczom, ale wywoluje tez Adaptacje Hordy:\n"
-        "  * Q1 Karawanseraj (154, 190): Mur Handlowy (y=186, baszty y=184, otwory wypadowe x=122..123 i 170..171), Market P2 (195, 194), +30 Popu, +20% szybsi Wiesniacy i 4 szybkie wozy handlowe. [Adaptacja Hordy: +8 HP, +1 Atak]\n"
-        "  * Q2 Klif Artylerii (28, 32 - Dwuetapowy): Po obudzeniu garnizonu Q2 wlacza sie oslona leczaca Uniwersytetu (+400 HP/2s); zniszcz 2 wysuniete Baszty Artyleryjskie (24, 34 i 32, 34), aby zdjac oslone! Nagroda: Balistyka, Chemia, Siege Engineers, Thumb Ring, +2 Zasiegu i +4 Ataku strzelcow (w tym UU), +12% szybkosci i +4 Ataku jazdy, +12% szybkosci strzelcow konnych (w tym UU), 2x Kolubryna dla P3 na (27, 36) i (29, 36) oraz wizja na G2 Akademia! [Adaptacja Hordy: +8 HP, +1 Atak]\n"
-        "  * Q3 Skarbiec (142, 118): +20 Popu i staly dochod co minute (+100F, +100W, +90G, +20S dla KAZDEGO gracza P1-P4). [Adaptacja Hordy: +10 HP, +1 Atak]\n"
-        "  * Q4 Krwawy Oltarz (105, 20 - Dwuetapowy): Zburzenie Klasztoru spawnuje Relikt i odwet P7 (6x Heavy Camel, 6x Elite Mameluke, 4x Elite Steppe Lancer z 105, 34); przetrwaj 30s Krwawego Odwetu Zakonu! Nagroda: +30% HP armii, +2/+2 pancerza, +40% szybsza produkcja wojska, Arcymagowie oslabieni do 120 HP oraz Wielki Klasztor na (58, 152) i 2 Mnichow P1 na (57, 155) i (59, 155)! [Adaptacja Hordy: +10 HP, +1 Atak]\n"
+        f"  * Q1 Karawanseraj (154, 190): Mur Handlowy (y=186, baszty y=184, otwory wypadowe x=122..123 i 170..171), Market sojuszniczy (195, 194), +30 Popu, +20% szybsi Wiesniacy i 4 szybkie wozy handlowe (+{poi1_res}->{scale_eco_reward(500, variant.eco_reward_mult)} Zlota). [Adaptacja Hordy: +8 HP, +1 Atak]\n"
+        f"  * Q2 Klif Artylerii (28, 32 - Dwuetapowy): Po obudzeniu garnizonu Q2 wlacza sie oslona leczaca Uniwersytetu (+{variant.q2_shield_heal} HP/2s); zniszcz 2 wysuniete Baszty Artyleryjskie (24, 34 i 32, 34), aby zdjac oslone! Nagroda: Balistyka, Chemia, Siege Engineers, Thumb Ring, +2 Zasiegu i +4 Ataku strzelcow (w tym UU), +12% szybkosci i +4 Ataku jazdy, +12% szybkosci strzelcow konnych (w tym UU), 2x Kolubryna dla {q2_cannon_owner} na (27, 36) i (29, 36) oraz wizja na G2 Akademia! [Adaptacja Hordy: +8 HP, +1 Atak]\n"
+        f"  * Q3 Skarbiec (142, 118): +20 Popu i staly dochod co minute (+{t_res['food']}F, +{t_res['wood']}W, +{t_res['gold']}G, +{t_res['stone']}S dla KAZDEGO gracza {human_tag}). [Adaptacja Hordy: +10 HP, +1 Atak]\n"
+        "  * Q4 Krwawy Oltarz (105, 20 - Dwuetapowy): Zburzenie Klasztoru spawnuje Relikt i odwet P7; przetrwaj 30s Krwawego Odwetu Zakonu! Nagroda: +30% HP armii, +2/+2 pancerza, +40% szybsza produkcja wojska, Arcymagowie oslabieni do 120 HP oraz Wielki Klasztor na (58, 152) i 2 Mnichow P1 na (57, 155) i (59, 155)! [Adaptacja Hordy: +10 HP, +1 Atak]\n"
         "- Trzy Zdarzenia Eksploracyjne na Mapie (PoI - jednorazowe dla pierwszego odkrywcy):\n"
-        "  * PoI 1 Opuszczony Oboz Inzynierow (30, 76 - odblokowywany w 10:00): 2x Tarany (Capped Ram) + 2x Petarda dla odkrywcy oraz +200W/+200G dla P1-P4.\n"
-        "  * PoI 2 Zaginiona Karawana (124, 178): +350F/+350G dla P1-P4 i odkrycie obozu Q1 (154, 190).\n"
-        "  * PoI 3 Kamien Wedrowca i Zwiadowcy (50, 90): 2x Lekka Kawaleria (Light Cavalry) dla odkrywcy, +150S/+150G dla P1-P4 oraz odkrycie brodu rzecznego (122, 62).\n"
+        f"  * PoI 1 Opuszczony Oboz Inzynierow (30, 76 - odblokowywany w 10:00): 2x Tarany (Capped Ram) + 2x Petarda dla odkrywcy oraz +{poi1_res}W/+{poi1_res}G dla {human_tag}.\n"
+        f"  * PoI 2 Zaginiona Karawana (124, 178): +{poi2_res}F/+{poi2_res}G dla {human_tag} i odkrycie obozu Q1 (154, 190).\n"
+        f"  * PoI 3 Kamien Wedrowca i Zwiadowcy (50, 90): 2x Lekka Kawaleria (Light Cavalry) dla odkrywcy, +{poi3_res}S/+{poi3_res}G dla {human_tag} oraz odkrycie brodu rzecznego (122, 62).\n"
         "- Stopniowanie Nagrod i Furii Settlementow (zburzenie obozu zawala jego budynki poboczne, wycofuje wojska z fal i wywoluje kontratak z odpowiedniego kierunku):\n"
-        "  * Grade 1 (G1 Polnocny, G1 Wschodni): Nagroda +700F/+700G, Furia +8 HP i +1 Atak wroga, odwet 8 Cavalier + 10 Pikeman.\n"
-        "  * Grade 2 (G2 Akademia [usuwa tez Saperow], G2 Klasztor): Nagroda +1000F/+1000G, Furia +14 HP i +1 Atak wroga, odwet 10 Cavalier + 12 Halberdier.\n"
-        "  * Grade 3 (G3 Cytadela Pln., G3 Cytadela Wsch. [usuwa tez Rajdy Handlowe]): Nagroda +1500F/+1500G, Furia +20 HP i +2 Atak wroga, odwet 1 Zelazny Slon + 12 Paladin + 14 Halberdier.\n"
+        f"  * Grade 1 (G1 Polnocny, G1 Wschodni): Nagroda +{g1_res}F/+{g1_res}G, Furia +8 HP i +1 Atak wroga, odwet Cavalier + Pikeman.\n"
+        f"  * Grade 2 (G2 Akademia [usuwa tez Saperow], G2 Klasztor): Nagroda +{g2_res}F/+{g2_res}G, Furia +14 HP i +1 Atak wroga, odwet Cavalier + Halberdier.\n"
+        f"  * Grade 3 (G3 Cytadela Pln., G3 Cytadela Wsch. [usuwa tez Rajdy Handlowe]): Nagroda +{g3_res}F/+{g3_res}G, Furia +20 HP i +2 Atak wroga, odwet Zelazny Slon + Paladin + Halberdier.\n"
     )
 
     if hasattr(mm_msg, "instructions"):
@@ -522,6 +677,19 @@ INPUT_TEMPLATE = SCENARIO_FOLDER / "template.aoe2scenario"
 
 
 OUTPUT_SCENARIO = SCENARIO_FOLDER / "Kroniki_Rubiezy_Horda_Coop.aoe2scenario"
+
+
+OUTPUT_SCENARIO_3P = SCENARIO_FOLDER / "Kroniki_Rubiezy_Horda_Coop_3P.aoe2scenario"
+
+
+OUTPUT_SCENARIO_2P = SCENARIO_FOLDER / "Kroniki_Rubiezy_Horda_Coop_2P.aoe2scenario"
+
+
+OUTPUT_SCENARIOS: dict[int, Path] = {
+    4: OUTPUT_SCENARIO,
+    3: OUTPUT_SCENARIO_3P,
+    2: OUTPUT_SCENARIO_2P,
+}
 
 
 MAP_SIZE = 200

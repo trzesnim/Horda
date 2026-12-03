@@ -1,6 +1,6 @@
 """
 test_horde_scenario.py - Kompleksowy zestaw testow jednostkowych, integracyjnych
-oraz walidacji binarnej pliku .aoe2scenario dla scenariusza Kroniki Rubiezy: Horda (v7.0.5).
+oraz walidacji binarnej plikow .aoe2scenario dla scenariusza Kroniki Rubiezy: Horda (v7.1.0 - 4P/3P/2P).
 """
 
 import tempfile
@@ -50,17 +50,23 @@ from horde_config import (
     MAP_SIZE,
     ONAGER_PROJECTILE_IDS,
     OUTPUT_SCENARIO,
+    OUTPUT_SCENARIO_2P,
+    OUTPUT_SCENARIO_3P,
+    OUTPUT_SCENARIOS,
     PALISADE_GATE_NW_SE_ID,
     PALISADE_GATE_SW_NE_ID,
     PETARD_ID,
     PLAYER_MOUNTED_RANGED_UNITS,
     RELIC_ID,
+    RES_BONUS_POP_CAP,
     RES_FOOD,
     RES_GOLD,
     RES_STONE,
     RES_WOOD,
     ROCK_CLIFF_ID,
     SIEGE_ONAGER_ID,
+    TECH_ARBALESTER,
+    TECH_ARCHITECTURE,
     TECH_BALLISTICS,
     TECH_BLAST_FURNACE,
     TECH_BLOODLINES,
@@ -69,11 +75,18 @@ from horde_config import (
     TECH_CHAIN_BARDING,
     TECH_CHAIN_MAIL,
     TECH_CHEMISTRY,
+    TECH_CROSSBOWMAN,
     TECH_FAITH,
     TECH_FLETCHING,
     TECH_FORGING,
+    TECH_HALBERDIER,
     TECH_HUSBANDRY,
+    TECH_IMPERIAL_AGE,
     TECH_IRON_CASTING,
+    TECH_KEEP,
+    TECH_MASONRY,
+    TECH_MURDER_HOLES,
+    TECH_PIKEMAN,
     TECH_PLATE_BARDING,
     TECH_PLATE_MAIL,
     TECH_SCALE_BARDING,
@@ -84,11 +97,14 @@ from horde_config import (
     TORCH_ID,
     TREE_OAK_ID,
     TREE_PINE_ID,
+    VARIANT_PROFILES,
     get_wave_definitions,
+    scale_eco_reward,
 )
-from horde_waves import scale_comp_for_level
+from horde_waves import scale_comp_by_factor, scale_comp_for_level
 
 _CACHED_SCENARIO: AoE2DEScenario | None = None
+_CACHED_VARIANT_SCENARIOS: dict[int, AoE2DEScenario] = {}
 
 
 def get_compiled_scenario() -> AoE2DEScenario:
@@ -97,6 +113,15 @@ def get_compiled_scenario() -> AoE2DEScenario:
         build_horde_scenario()
         _CACHED_SCENARIO = AoE2DEScenario.from_file(str(OUTPUT_SCENARIO))
     return _CACHED_SCENARIO
+
+
+def get_compiled_variant_scenario(player_count: int) -> AoE2DEScenario:
+    if player_count == 4:
+        return get_compiled_scenario()
+    if player_count not in _CACHED_VARIANT_SCENARIOS:
+        out_path = build_horde_scenario(player_count=player_count)
+        _CACHED_VARIANT_SCENARIOS[player_count] = AoE2DEScenario.from_file(str(out_path))
+    return _CACHED_VARIANT_SCENARIOS[player_count]
 
 
 class TestWaveScalingAlgorithm(unittest.TestCase):
@@ -2416,6 +2441,440 @@ class TestScenarioBinaryStructure(unittest.TestCase):
                 if c.condition_type == ConditionId.OBJECTS_IN_AREA and c.object_list == ELITE_BATTLE_ELEPHANT_ID
             )
             self.assertEqual((cond_ele.area_x1, cond_ele.area_y1, cond_ele.area_x2, cond_ele.area_y2), (15, 85, 140, 185))
+
+
+class TestMultiPlayerVariants3PAnd2P(unittest.TestCase):
+    """Testy wariantow 3P i 2P (v7.1.0 / Etap R17): konfiguracja, pasywne garnizony AI, skalowanie i bezpieczenstwo geometryczne."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.scenarios = {
+            3: get_compiled_variant_scenario(3),
+            2: get_compiled_variant_scenario(2),
+        }
+
+    def test_variant_profiles_and_roundtrip_files(self):
+        """Sprawdza definicje VARIANT_PROFILES, wygenerowane pliki _3P/_2P oraz opisy wariantowe w grze i TL;DR."""
+        self.assertEqual(set(VARIANT_PROFILES.keys()), {4, 3, 2})
+        self.assertEqual(OUTPUT_SCENARIOS[4], OUTPUT_SCENARIO)
+        self.assertEqual(OUTPUT_SCENARIOS[3], OUTPUT_SCENARIO_3P)
+        self.assertEqual(OUTPUT_SCENARIOS[2], OUTPUT_SCENARIO_2P)
+
+        p4 = VARIANT_PROFILES[4]
+        self.assertEqual((p4.horde_scale, p4.pop_cap, p4.extra_start_vills, p4.eco_reward_mult), (1.0, 250, 0, 1.0))
+        self.assertEqual((p4.q2_shield_heal, p4.boss_regen_per_3s), (400, 180))
+
+        p3 = VARIANT_PROFILES[3]
+        self.assertEqual(p3.human_players, (PlayerId.ONE, PlayerId.TWO, PlayerId.THREE))
+        self.assertEqual(p3.ally_players, (PlayerId.FOUR,))
+        self.assertEqual((p3.citadel_owner, p3.qm_owner, p3.q1_owner), (PlayerId.FOUR, PlayerId.TWO, PlayerId.TWO))
+        self.assertEqual((p3.horde_scale, p3.pop_cap, p3.extra_start_vills, p3.eco_reward_mult), (0.78, 275, 1, 1.25))
+        self.assertEqual((p3.q2_shield_heal, p3.boss_regen_per_3s), (300, 135))
+
+        p2 = VARIANT_PROFILES[2]
+        self.assertEqual(p2.human_players, (PlayerId.ONE, PlayerId.TWO))
+        self.assertEqual(p2.ally_players, (PlayerId.THREE, PlayerId.FOUR))
+        self.assertEqual((p2.citadel_owner, p2.qm_owner, p2.q1_owner), (PlayerId.FOUR, PlayerId.TWO, PlayerId.TWO))
+        self.assertEqual((p2.horde_scale, p2.pop_cap, p2.extra_start_vills, p2.eco_reward_mult), (0.58, 325, 2, 1.50))
+        self.assertEqual((p2.q2_shield_heal, p2.boss_regen_per_3s), (220, 100))
+
+        for p_cnt in (3, 2):
+            out_path = OUTPUT_SCENARIOS[p_cnt]
+            self.assertTrue(out_path.exists(), f"Brak wygenerowanego pliku dla {p_cnt}P: {out_path}")
+            self.assertGreater(out_path.stat().st_size, 100_000)
+
+            sc = self.scenarios[p_cnt]
+            mm_msg = sc.message_manager
+            self.assertTrue(mm_msg.instructions.startswith(f"KRONIKI RUBIEZY: HORDA I EKSPEDYCJE (v7.1.0 - {p_cnt}P Co-op)"))
+            self.assertTrue(mm_msg.hints.startswith("TL;DR (NAJWAZNIEJSZE ZASADY W 30 SEKUND):"))
+
+            t_map = {t.name: t for t in sc.trigger_manager.triggers}
+            self.assertIn("Cytadeli Sojusznika P4", t_map["00_TLDR_Modal_1_Cel"].short_description)
+            self.assertIn(f"ROLE GRACZY ({p_cnt}P):", t_map["00_TLDR_Modal_2_Role"].short_description)
+
+            with tempfile.TemporaryDirectory() as tmp_dir:
+                custom_path = Path(tmp_dir) / f"roundtrip_{p_cnt}p.aoe2scenario"
+                ret_path = build_horde_scenario(player_count=p_cnt, output_path=custom_path)
+                self.assertEqual(ret_path, custom_path)
+                reloaded = AoE2DEScenario.from_file(str(custom_path))
+                self.assertEqual(len(reloaded.trigger_manager.triggers), len(sc.trigger_manager.triggers))
+                self.assertEqual(
+                    [len(u_list) for u_list in reloaded.unit_manager.units],
+                    [len(u_list) for u_list in sc.unit_manager.units],
+                )
+
+    def test_variant_players_passive_ai_pop_cap_and_buildings(self):
+        """Weryfikuje role graczy, pasywne NoneAi dla wolnych slotow, brak TC u sojusznikow, Market P4, Zamek P3 (2P) i bonus pop_cap."""
+        for p_cnt in (3, 2):
+            sc = self.scenarios[p_cnt]
+            profile = VARIANT_PROFILES[p_cnt]
+            pm = sc.player_manager
+            um = sc.unit_manager
+            t_map = {t.name: t for t in sc.trigger_manager.triggers}
+
+            self.assertEqual(pm.active_players, 8)
+            for h_p in profile.human_players:
+                p = pm.players[h_p]
+                self.assertTrue(bool(p.human))
+                self.assertFalse(bool(p.lock_civ))
+                self.assertTrue(bool(p.allied_victory))
+
+                p_units = um.units[h_p.value]
+                tcs = [u for u in p_units if u.unit_const == BuildingInfo.TOWN_CENTER.ID]
+                houses = [u for u in p_units if u.unit_const == BuildingInfo.HOUSE.ID]
+                vills = [u for u in p_units if u.unit_const == UnitInfo.VILLAGER_MALE.ID]
+                scouts = [u for u in p_units if u.unit_const == UnitInfo.SCOUT_CAVALRY.ID]
+                self.assertEqual(len(tcs), 1)
+                self.assertEqual(len(houses), BALANCE["human_start_houses"])
+                self.assertEqual(len(vills), 6 + profile.extra_start_vills)
+                self.assertEqual(len(scouts), 1)
+                if h_p == PlayerId.TWO:
+                    self.assertEqual((int(tcs[0].x), int(tcs[0].y)), (76, 166))
+
+            for a_p in profile.ally_players:
+                p = pm.players[a_p]
+                self.assertFalse(bool(p.human))
+                self.assertEqual(p.ai_type, 2, f"P{a_p.value} w {p_cnt}P musi miec AiType.NONE (2)!")
+                self.assertTrue(bool(p.lock_personality))
+                self.assertTrue(bool(p.lock_civ))
+                self.assertEqual(p.starting_age, 4)
+                self.assertTrue(bool(p.allied_victory))
+                self.assertEqual((p.food, p.wood, p.gold, p.stone), (0, 0, 0, 0))
+
+                a_units = um.units[a_p.value]
+                self.assertEqual([u for u in a_units if u.unit_const == BuildingInfo.TOWN_CENTER.ID], [])
+                self.assertEqual(
+                    [u for u in a_units if u.unit_const in (UnitInfo.VILLAGER_MALE.ID, UnitInfo.VILLAGER_FEMALE.ID)],
+                    [],
+                )
+
+            p4_units = um.units[PlayerId.FOUR.value]
+            p4_feitorias = [u for u in p4_units if u.unit_const == FEITORIA_ID]
+            p4_markets = [u for u in p4_units if u.unit_const == BuildingInfo.MARKET.ID]
+            self.assertEqual(len(p4_feitorias), 1)
+            self.assertEqual((int(p4_feitorias[0].x), int(p4_feitorias[0].y)), (54, 146))
+            self.assertEqual(len(p4_markets), 1)
+            self.assertEqual((int(p4_markets[0].x), int(p4_markets[0].y)), (46, 148))
+
+            p2_gates = [u for u in um.units[PlayerId.TWO.value] if u.unit_const == PALISADE_GATE_NW_SE_ID]
+            self.assertEqual({(int(u.x), int(u.y)) for u in p2_gates}, {(104, 162), (104, 193)})
+
+            p3_units = um.units[PlayerId.THREE.value]
+            p3_castles = [u for u in p3_units if u.unit_const == BuildingInfo.CASTLE.ID]
+            p3_towers = [u for u in p3_units if u.unit_const == BuildingInfo.GUARD_TOWER.ID]
+            self.assertEqual(len(p3_towers), 2)
+            if p_cnt == 2:
+                self.assertEqual(len(p3_castles), 1)
+                self.assertEqual((int(p3_castles[0].x), int(p3_castles[0].y)), (48, 110))
+            else:
+                self.assertEqual(len(p3_castles), 0)
+
+            t_01 = t_map["01_Init_Diplomacy_And_Cartography"]
+            exp_start_bonus = profile.pop_cap - 250
+            for h_p in profile.human_players:
+                pop_adds = [
+                    e.quantity for e in t_01.effects
+                    if e.effect_type == EffectId.MODIFY_RESOURCE
+                    and e.source_player == h_p.value
+                    and e.tribute_list == RES_BONUS_POP_CAP
+                ]
+                self.assertEqual(pop_adds, [exp_start_bonus])
+
+            p4_pop_adds = [
+                e.quantity for e in t_01.effects
+                if e.effect_type == EffectId.MODIFY_RESOURCE
+                and e.source_player == PlayerId.FOUR.value
+                and e.tribute_list == RES_BONUS_POP_CAP
+            ]
+            self.assertEqual(p4_pop_adds, [20])
+
+            t_q1 = t_map["06_Quest1_Build_Trade_Wall_And_Pop"]
+            q1_walls = [e for e in t_q1.effects if e.effect_type == EffectId.CREATE_OBJECT and e.object_list_unit_id == BuildingInfo.FORTIFIED_WALL.ID]
+            q1_market = [e for e in t_q1.effects if e.effect_type == EffectId.CREATE_OBJECT and e.object_list_unit_id == BuildingInfo.MARKET.ID]
+            self.assertEqual({e.source_player for e in q1_walls}, {PlayerId.TWO.value})
+            self.assertEqual([e.source_player for e in q1_market], [PlayerId.FOUR.value])
+
+            t_q2 = t_map["06_Quest2_Sniper_Cliff_Buff"]
+            q2_bc = [e for e in t_q2.effects if e.effect_type == EffectId.CREATE_OBJECT and e.object_list_unit_id == UnitInfo.BOMBARD_CANNON.ID]
+            expected_q2_owner = PlayerId.THREE.value if p_cnt == 3 else PlayerId.ONE.value
+            self.assertEqual({e.source_player for e in q2_bc}, {expected_q2_owner})
+
+            t_lose = t_map["08_Defeat_Citadel_Lost"]
+            self.assertEqual(t_lose.conditions[0].unit_object, p4_feitorias[0].reference_id)
+            t_win = t_map["07d_Victory_Final_Boss_Defeated"]
+            win_players = {e.source_player for e in t_win.effects if e.effect_type == EffectId.DECLARE_VICTORY and e.enabled == 1}
+            self.assertEqual(win_players, {1, 2, 3, 4})
+
+    def test_allied_passive_garrison_triggers_3p_and_2p(self):
+        """Weryfikuje pasywne garnizony sojusznicze P4 (3P/2P) i P3 (2P), ich timery, limity, awans w 35m oraz porzadek Sanktuarium."""
+        expected_ally_techs = {
+            "01d_AI_Techs_Feudal_8m30s": {TECH_FORGING, TECH_SCALE_MAIL, TECH_FLETCHING, TECH_PIKEMAN, TECH_CROSSBOWMAN},
+            "01e_AI_Techs_Castle_18m": {TECH_IRON_CASTING, TECH_CHAIN_MAIL, TECH_SQUIRES, TECH_BODKIN_ARROW, TECH_BALLISTICS, TECH_FAITH},
+            "01f_AI_Techs_Imperial_34m30s": {
+                TECH_IMPERIAL_AGE, TECH_BLAST_FURNACE, TECH_PLATE_MAIL, TECH_BRACER,
+                TECH_CHEMISTRY, TECH_ARCHITECTURE, TECH_HALBERDIER, TECH_ARBALESTER, TECH_KEEP,
+            },
+        }
+
+        for p_cnt in (3, 2):
+            sc = self.scenarios[p_cnt]
+            profile = VARIANT_PROFILES[p_cnt]
+            t_map = {t.name: t for t in sc.trigger_manager.triggers}
+
+            # Topologia 09_Diff_* zachowana w obu wariantach
+            self.assertLess(t_map["09_Diff_Up_P1_to_P2"].trigger_id, t_map["09_Diff_Up_0_to_P1"].trigger_id)
+            self.assertLess(t_map["09_Diff_Up_0_to_P1"].trigger_id, t_map["09_Diff_Up_M1_to_0"].trigger_id)
+            self.assertLess(t_map["09_Diff_Up_M1_to_0"].trigger_id, t_map["09_Diff_Up_M2_to_M1"].trigger_id)
+            self.assertLess(t_map["09_Diff_Down_M1_to_M2"].trigger_id, t_map["09_Diff_Down_0_to_M1"].trigger_id)
+            self.assertLess(t_map["09_Diff_Down_0_to_M1"].trigger_id, t_map["09_Diff_Down_P1_to_0"].trigger_id)
+            self.assertLess(t_map["09_Diff_Down_P1_to_0"].trigger_id, t_map["09_Diff_Down_P2_to_P1"].trigger_id)
+
+            # P4 Straz Cytadeli (w 3P i 2P)
+            self.assertIn("06f_Ally_P4_Citadel_Start_853s", t_map)
+            self.assertIn("06f_Ally_P4_Citadel_Guard_Early_360s", t_map)
+            self.assertIn("06f_Ally_P4_Citadel_Upgrade_Imp_35m", t_map)
+            self.assertIn("06f_Ally_P4_Citadel_Guard_Imp_360s", t_map)
+            self.assertIn("06f_Ally_Contain_Inside_Fortress", t_map)
+
+            t_p4_start = t_map["06f_Ally_P4_Citadel_Start_853s"]
+            t_p4_early = t_map["06f_Ally_P4_Citadel_Guard_Early_360s"]
+            t_p4_up = t_map["06f_Ally_P4_Citadel_Upgrade_Imp_35m"]
+            t_p4_imp = t_map["06f_Ally_P4_Citadel_Guard_Imp_360s"]
+
+            self.assertEqual(t_p4_start.conditions[0].timer, 853)
+            self.assertEqual((t_p4_early.enabled, t_p4_early.looping), (0, 1))
+            self.assertEqual(t_p4_up.conditions[0].timer, 2107)
+            self.assertEqual((t_p4_imp.enabled, t_p4_imp.looping), (0, 1))
+            self.assertIn(t_p4_early.trigger_id, {e.trigger_id for e in t_p4_up.effects if e.effect_type == EffectId.DEACTIVATE_TRIGGER})
+            self.assertIn(t_p4_imp.trigger_id, {e.trigger_id for e in t_p4_up.effects if e.effect_type == EffectId.ACTIVATE_TRIGGER})
+
+            for loop_tr, exp_units in (
+                (t_p4_early, [UnitInfo.PIKEMAN.ID, UnitInfo.PIKEMAN.ID, UnitInfo.CROSSBOWMAN.ID, UnitInfo.CROSSBOWMAN.ID]),
+                (t_p4_imp, [UnitInfo.HALBERDIER.ID, UnitInfo.HALBERDIER.ID, UnitInfo.ARBALESTER.ID, UnitInfo.ARBALESTER.ID]),
+            ):
+                oia = next(c for c in loop_tr.conditions if c.condition_type == ConditionId.OBJECTS_IN_AREA)
+                self.assertEqual(oia.source_player, PlayerId.FOUR.value)
+                self.assertEqual(oia.object_type, ObjectType.MILITARY.value)
+                self.assertEqual(oia.inverted, 1)
+                self.assertEqual(oia.quantity, profile.p4_citadel_guard_cap)
+                self.assertEqual((oia.area_x1, oia.area_y1, oia.area_x2, oia.area_y2), (30, 125, 80, 170))
+                creates = [e for e in loop_tr.effects if e.effect_type == EffectId.CREATE_OBJECT]
+                self.assertEqual([e.object_list_unit_id for e in creates], exp_units)
+                self.assertEqual({(e.location_x, e.location_y) for e in creates}, {(52, 152), (53, 152), (54, 152), (55, 152)})
+
+            # P3 Garnizon Polnocny (tylko 2P)
+            if p_cnt == 3:
+                self.assertNotIn("06f_Ally_P3_North_Start_733s", t_map)
+            else:
+                self.assertIn("06f_Ally_P3_North_Start_733s", t_map)
+                t_p3_start = t_map["06f_Ally_P3_North_Start_733s"]
+                t_p3_early = t_map["06f_Ally_P3_North_Guard_Early_300s"]
+                t_p3_up = t_map["06f_Ally_P3_North_Upgrade_Imp_35m"]
+                t_p3_imp = t_map["06f_Ally_P3_North_Guard_Imp_300s"]
+
+                self.assertEqual(t_p3_start.conditions[0].timer, 733)
+                self.assertEqual(t_p3_up.conditions[0].timer, 2105)
+                for loop_tr, exp_units in (
+                    (t_p3_early, [UnitInfo.PIKEMAN.ID] * 3 + [UnitInfo.CROSSBOWMAN.ID] * 3),
+                    (t_p3_imp, [UnitInfo.HALBERDIER.ID] * 3 + [UnitInfo.ARBALESTER.ID] * 3),
+                ):
+                    oia = next(c for c in loop_tr.conditions if c.condition_type == ConditionId.OBJECTS_IN_AREA)
+                    self.assertEqual(oia.source_player, PlayerId.THREE.value)
+                    self.assertEqual(oia.object_type, ObjectType.MILITARY.value)
+                    self.assertEqual(oia.inverted, 1)
+                    self.assertEqual(oia.quantity, profile.p3_north_guard_cap)
+                    self.assertEqual((oia.area_x1, oia.area_y1, oia.area_x2, oia.area_y2), (15, 95, 75, 140))
+                    creates = [e for e in loop_tr.effects if e.effect_type == EffectId.CREATE_OBJECT]
+                    self.assertEqual([e.object_list_unit_id for e in creates], exp_units)
+                    self.assertEqual(len({(e.location_x, e.location_y) for e in creates}), 6)
+
+            # Technologie obronne dla ally_players w 01_Init oraz 01d-01f przed MODIFY_ATTRIBUTE
+            t_01 = t_map["01_Init_Diplomacy_And_Cartography"]
+            for a_p in profile.ally_players:
+                researched_01 = {
+                    e.technology for e in t_01.effects
+                    if e.effect_type == EffectId.RESEARCH_TECHNOLOGY and e.source_player == a_p.value
+                }
+                self.assertTrue({TECH_MASONRY, TECH_MURDER_HOLES}.issubset(researched_01))
+            for t_name, exp_techs in expected_ally_techs.items():
+                tr = t_map[t_name]
+                last_tech_idx = max(i for i, e in enumerate(tr.effects) if e.effect_type == EffectId.RESEARCH_TECHNOLOGY)
+                first_mod_idx = min(i for i, e in enumerate(tr.effects) if e.effect_type == EffectId.MODIFY_ATTRIBUTE)
+                self.assertGreater(first_mod_idx, last_tech_idx)
+                for a_p in profile.ally_players:
+                    researched = {
+                        e.technology for e in tr.effects
+                        if e.effect_type == EffectId.RESEARCH_TECHNOLOGY and e.source_player == a_p.value
+                    }
+                    self.assertEqual(researched, exp_techs)
+
+    def test_variant_scaling_jackal_targets_bfs_and_collision_safety(self):
+        """Weryfikuje skalowanie fal/nagrod/Bossa, cele Szakali wylacznie na ludzkich TC, rozlacznosc PoI, BFS komnat oraz 0 kolizji w 3P i 2P."""
+        for p_cnt in (3, 2):
+            sc = self.scenarios[p_cnt]
+            profile = VARIANT_PROFILES[p_cnt]
+            triggers = sc.trigger_manager.triggers
+            t_map = {t.name: t for t in triggers}
+            um = sc.unit_manager
+            mm = sc.map_manager
+
+            # 1. Skalowanie Q2, Bossa i nagrod eko
+            q2_heal = next(e for e in t_map["06_Quest2_Shield_Loop"].effects if e.effect_type == EffectId.HEAL_OBJECT)
+            self.assertEqual(q2_heal.quantity, profile.q2_shield_heal)
+
+            boss_heal = next(e for e in t_map["07b_Boss_Elephant_Guard_Heal"].effects if e.effect_type == EffectId.HEAL_OBJECT)
+            self.assertEqual(boss_heal.quantity, profile.boss_regen_per_3s)
+
+            boss_p8 = [
+                e.object_list_unit_id for e in t_map["07b_Spawn_Final_Boss_Wave"].effects
+                if e.effect_type == EffectId.CREATE_OBJECT and e.source_player == PlayerId.EIGHT.value
+            ]
+            self.assertEqual(boss_p8.count(FINAL_BOSS_HERO_ID), 1)
+
+            t_q3_tr = t_map["06b_Quest3_Passive_Resource_Trickle"]
+            self.assertEqual(
+                [e.quantity for e in t_q3_tr.effects if e.tribute_list == RES_GOLD],
+                [scale_eco_reward(BALANCE["quest3_trickle"]["gold"], profile.eco_reward_mult)] * p_cnt,
+            )
+
+            # Przykladowa fala W07 G3_North Diff_0 przeskalowana przez horde_scale
+            w7_def = next(w for w in get_wave_definitions() if w.wave_num == 7)
+            exp_w7_g3n = scale_comp_by_factor(w7_def.g3_north, profile.horde_scale)
+            act_w7_g3n = [
+                e for e in t_map["03_W07_G3_North_Diff_0"].effects
+                if e.effect_type == EffectId.CREATE_OBJECT and e.source_player == PlayerId.EIGHT.value
+            ]
+            self.assertEqual(len(act_w7_g3n), sum(cnt for _, cnt in exp_w7_g3n))
+
+            # 2. Rotacja celow Szakali ograniczona do istniejacych TC ludzi
+            allowed_jackal_targets = {(76, 120), (76, 170)}
+            if p_cnt == 3:
+                allowed_jackal_targets.add((32, 118))
+
+            jackal_move_targets = set()
+            for tr in triggers:
+                if tr.name.startswith("03_W") or tr.name.startswith("03_Endless"):
+                    for eff in tr.effects:
+                        if (
+                            eff.effect_type == EffectId.TASK_OBJECT
+                            and eff.source_player == PlayerId.SEVEN.value
+                            and eff.action_type == ActionType.MOVE.value
+                        ):
+                            jackal_move_targets.add((eff.location_x, eff.location_y))
+
+            self.assertEqual(jackal_move_targets, allowed_jackal_targets)
+
+            # 3. Rozlacznosc PoI (3 * p_cnt) vs detektory garnizonow (10 * p_cnt)
+            poi_triggers = [tr for tr in triggers if tr.name.startswith("06e_PoI")]
+            garrison_detectors = [tr for tr in triggers if tr.name.startswith("Garrison_Detect_")]
+            self.assertEqual(len(poi_triggers), 3 * p_cnt)
+            self.assertEqual(len(garrison_detectors), 10 * p_cnt)
+            for p_tr in poi_triggers:
+                pc = p_tr.conditions[0]
+                px1, py1, px2, py2 = pc.area_x1, pc.area_y1, pc.area_x2, pc.area_y2
+                for g_tr in garrison_detectors:
+                    gc = g_tr.conditions[0]
+                    gx1, gy1, gx2, gy2 = gc.area_x1, gc.area_y1, gc.area_x2, gc.area_y2
+                    overlaps = not (px2 < gx1 or gx2 < px1 or py2 < gy1 or gy2 < py1)
+                    self.assertFalse(overlaps)
+
+            # 4. 8-kierunkowy BFS komnat (4, 138) i (4, 164)
+            gaia_units = um.units[PlayerId.GAIA.value]
+            blocking_single_ids = {
+                ROCK_CLIFF_ID, TREE_OAK_ID, TREE_PINE_ID,
+                BuildingInfo.FORTIFIED_WALL.ID, FORTIFIED_PALISADE_ID, BuildingInfo.OUTPOST.ID,
+            }
+            blocking_box_sizes = {
+                FEITORIA_ID: 5, BuildingInfo.TOWN_CENTER.ID: 4, BuildingInfo.MARKET.ID: 4,
+                BuildingInfo.CASTLE.ID: 4, BuildingInfo.UNIVERSITY.ID: 4, KREPOST_ID: 4,
+                BuildingInfo.BARRACKS.ID: 3, BuildingInfo.STABLE.ID: 3, BuildingInfo.ARCHERY_RANGE.ID: 3,
+                BuildingInfo.SIEGE_WORKSHOP.ID: 3, BuildingInfo.MONASTERY.ID: 3,
+                BuildingInfo.HOUSE.ID: 2, BuildingInfo.GUARD_TOWER.ID: 2, BuildingInfo.KEEP.ID: 2,
+                BuildingInfo.BOMBARD_TOWER.ID: 2,
+            }
+            blocked_tiles: set[tuple[int, int]] = set()
+            water_tiles = {
+                (x, y) for x in range(MAP_SIZE) for y in range(MAP_SIZE)
+                if mm.get_tile(x, y).terrain_id == TERRAIN_WATER
+            }
+            building_tiles: set[tuple[int, int]] = set()
+            gate_ids = {PALISADE_GATE_NW_SE_ID, PALISADE_GATE_SW_NE_ID}
+
+            for p_idx in range(9):
+                for u in um.units[p_idx]:
+                    if u.unit_const in blocking_single_ids:
+                        blocked_tiles.add((int(u.x), int(u.y)))
+                    if u.unit_const in blocking_box_sizes:
+                        sz = blocking_box_sizes[u.unit_const]
+                        half = sz // 2
+                        cx, cy = int(u.x), int(u.y)
+                        tiles = (
+                            [(x, y) for x in range(cx - half, cx + half) for y in range(cy - half, cy + half)]
+                            if sz % 2 == 0
+                            else [(x, y) for x in range(cx - half, cx + half + 1) for y in range(cy - half, cy + half + 1)]
+                        )
+                        for tx, ty in tiles:
+                            blocked_tiles.add((tx, ty))
+                            self.assertNotIn((tx, ty), water_tiles)
+                            self.assertNotIn((tx, ty), building_tiles)
+                            building_tiles.add((tx, ty))
+                    elif u.unit_const in gate_ids:
+                        cx, cy = int(u.x), int(u.y)
+                        tiles = [(x, cy) for x in range(cx - 2, cx + 2)] if u.x % 1 == 0.0 else [(cx, y) for y in range(cy - 2, cy + 2)]
+                        for tx, ty in tiles:
+                            self.assertNotIn((tx, ty), water_tiles)
+                            self.assertNotIn((tx, ty), building_tiles)
+                            building_tiles.add((tx, ty))
+
+            for center_pos, cy in (((4, 138), 138), ((4, 164), 164)):
+                expected_interior = {(x, y) for x in range(2, 7) for y in range(cy - 4, cy + 5)}
+                visited = {center_pos}
+                q = deque([center_pos])
+                while q:
+                    x, y = q.popleft()
+                    for dx in (-1, 0, 1):
+                        for dy in (-1, 0, 1):
+                            if dx == 0 and dy == 0:
+                                continue
+                            nx, ny = x + dx, y + dy
+                            if 0 <= nx < MAP_SIZE and 0 <= ny < MAP_SIZE and (nx, ny) not in blocked_tiles and (nx, ny) not in visited:
+                                visited.add((nx, ny))
+                                q.append((nx, ny))
+                                self.assertLessEqual(len(visited), 200)
+                self.assertEqual(visited, expected_interior)
+
+            # 5. Zero kolizji CREATE_OBJECT z woda, budynkami i trwalymi drzewami
+            n_rem = {
+                eff.selected_object_ids[0]
+                for eff in t_map["03_W09_Forest_Breach_North_Execute"].effects
+                if eff.effect_type == EffectId.REMOVE_OBJECT and eff.selected_object_ids
+            }
+            e_rem = {
+                eff.selected_object_ids[0]
+                for eff in t_map["03_W12_Forest_Breach_East_Execute"].effects
+                if eff.effect_type == EffectId.REMOVE_OBJECT and eff.selected_object_ids
+            }
+            permanent_trees = {
+                (int(u.x), int(u.y))
+                for u in gaia_units
+                if u.unit_const in (TREE_OAK_ID, TREE_PINE_ID) and u.reference_id not in (n_rem | e_rem)
+            }
+            q1_bldg_ids = {
+                BuildingInfo.FORTIFIED_WALL.ID, BuildingInfo.KEEP.ID,
+                BuildingInfo.MARKET.ID, BuildingInfo.MONASTERY.ID,
+            }
+            for tr in triggers:
+                for eff in tr.effects:
+                    if eff.effect_type == EffectId.CREATE_OBJECT:
+                        ux, uy = eff.location_x, eff.location_y
+                        self.assertNotIn((ux, uy), water_tiles)
+                        if (
+                            eff.object_list_unit_id not in q1_bldg_ids
+                            and eff.object_list_unit_id not in (FLARE_UNIT_ID, MAP_REVEALER_ID)
+                            and not (tr.name == "06_Quest4_Stage1_Altar_Broken" and eff.object_list_unit_id == RELIC_ID)
+                        ):
+                            self.assertNotIn((ux, uy), building_tiles, f"{p_cnt}P {tr.name} spawnuje na budynku ({ux}, {uy})!")
+                            self.assertNotIn((ux, uy), permanent_trees, f"{p_cnt}P {tr.name} spawnuje na drzewie ({ux}, {uy})!")
 
 
 if __name__ == "__main__":

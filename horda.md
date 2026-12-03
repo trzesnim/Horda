@@ -1,17 +1,29 @@
-# Scenariusz 3: Kroniki Rubieży — Horda i Ekspedycje (v7.0.5 — 4P Co-op RPG/RTS)
+# Scenariusz 3: Kroniki Rubieży — Horda i Ekspedycje (v7.1.0 — 4P / 3P / 2P Co-op RPG/RTS)
 
-**Plik scenariusza:** `Kroniki_Rubiezy_Horda_Coop.aoe2scenario`  
-**Typ rozgrywki:** Obrona przed 14 falami Hordy + Tryb Endless + Zegar Fali + Sanktuarium Balansu + 3-poziomowy Posterunek Kwatermistrza P2 + 3 Zdarzenia Eksploracyjne (Map PoI) + 4 Questy (w tym dwuetapowe Q2 i Q4) + 6 Settlementów i **Finałowy Boss Fight (Wielki Chan Subotai z Tarczą Gwardii Słoni)**  
+**Pliki scenariusza:** `Kroniki_Rubiezy_Horda_Coop.aoe2scenario` (`4P`), `Kroniki_Rubiezy_Horda_Coop_3P.aoe2scenario` (`3P`), `Kroniki_Rubiezy_Horda_Coop_2P.aoe2scenario` (`2P`)  
+**Typ rozgrywki:** Obrona przed 14 falami Hordy + Tryb Endless + Zegar Fali + Sanktuarium Balansu + 3-poziomowy Posterunek Kwatermistrza P2 + Pasywne Garnizony Sojusznicze (`3P`/`2P`) + 3 Zdarzenia Eksploracyjne (Map PoI) + 4 Questy (w tym dwuetapowe Q2 i Q4) + 6 Settlementów i **Finałowy Boss Fight (Wielki Chan Subotai z Tarczą Gwardii Słoni)**  
 **Horyzont czasowy partii:** 60–95 minut  
 **Rozmiar mapy:** 200×200 (Olbrzymia)  
 
 ---
 
-## 1. Warunki uruchomienia w lobby i konfiguracja graczy (P1–P8)
+## 1. Warunki uruchomienia w lobby i konfiguracja wariantów (`4P / 3P / 2P`)
 
-W menu gry wybierz: **Multiplayer -> Host Game -> Game Mode: Custom Scenario (Niestandardowy scenariusz) -> `Kroniki_Rubiezy_Horda_Coop`**.
+W menu gry wybierz: **Multiplayer -> Host Game -> Game Mode: Custom Scenario (Niestandardowy scenariusz)** i wskaż plik odpowiadający liczbie żywych graczy:
 
-### Przypisanie slotów, drużyn i cywilizacji
+| Wariant / Plik | Gracze Ludzcy | Wolne Sloty (Pasywne AI `NoneAi`) | Właściciel Cytadeli / Muru Q1 | Skala Hordy | Maks. Limit Pop | Chłopi Startowi | Mnożnik Eko | Tarcza Q2 / Regen Chana |
+| :--- | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **`4P`** `Kroniki_Rubiezy_Horda_Coop` | `P1, P2, P3, P4` | Brak | `P2` / `P4` | **`100%`** (`1.00`) | `250` (`+30 Q1, +20 Q3`) | `6` (`+0`) | **`100%`** | `400 HP/2s` / `+180 HP/3s` |
+| **`3P`** `Kroniki_Rubiezy_Horda_Coop_3P` | `P1, P2, P3` | **`P4`** (`Byzantines`, Straż Cytadeli `<=12` + Market `(46,148)`) | `P4` / `P2` | **`78%`** (`0.78`) | `275` (`+25` start, `+30 Q1, +20 Q3`) | `7` (`+1`) | **`125%`** | `300 HP/2s` / `+135 HP/3s` |
+| **`2P`** `Kroniki_Rubiezy_Horda_Coop_2P` | `P1, P2` | **`P3`** (`Britons`, Zamek `(48,110)` + 2 Wieże, limit `14`) + **`P4`** (`Byzantines`, limit `10` + Market) | `P4` / `P2` | **`58%`** (`0.58`) | `325` (`+75` start, `+30 Q1, +20 Q3`) | `8` (`+2`) | **`150%`** | `220 HP/2s` / `+100 HP/3s` |
+
+* **Zasady ogólne wariantów `3P` i `2P`:**
+  * W `3P` i `2P` Gracz **`P2` (Czerwony)** przenosi swoje Town Center na wschodnią flankę **`(76, 166)`** i przejmuje obronę Bramy Wschodniej `(104, 162)`, Bramy Handlowej `(104, 193)` oraz Muru Handlowego `Q1` (zachowując Króla-Kwatermistrza w komnacie `(4, 164)`).
+  * Wolne sloty (`P4` w `3P`, `P3` i `P4` w `2P`) działają na pasywnym `NoneAi` (nie zbierają surowców, nie stawiają TC ani budynków i nie blokują złóż). Od `12:13` / `14:13` regularnie uzupełniają obrońców wewnątrz Twierdzy (`Pikeman + Crossbowman`, od `35:05`/`35:07` awans na `Halberdier + Arbalester`) i mają włączoną smycz `06f_Ally_Contain_Inside_Fortress` zatrzymującą je przed wyjściem za mury.
+  * Wszystkie nagrody surowcowe (Settlementy, Questy, `PoI 1–3`, Kwatermistrz Eko `T1–T3`, pasywny dochód `Q3`) są mnożone przez `eco_reward_mult` (zaokrąglone do wielokrotności `5`), a Szakale `P7` celują wyłącznie w Town Centery aktywnych graczy ludzkich.
+  * W `2P` dwie Kolubryny nagrody `Q2` na `(27, 36)` i `(29, 36)` trafiają do **Gracza `P1`** (zamiast pasywnego `P3`).
+
+### Przypisanie slotów, drużyn i cywilizacji (`4P` — w `3P`/`2P` `P2` przejmuje Wschód, a `P4`/`P3` to Pasywne Garnizony)
 
 W scenariuszu numery slotów i przypisane kolory ściśle determinują pozycję bazy, sektor obrony oraz mechaniki triggerów. **Gracze P5–P8 są już fabrycznie ustawieni w pliku scenariusza jako Komputer (AI) z narzuconymi i zablokowanymi cywilizacjami (`lock_civ = True`)**:
 
