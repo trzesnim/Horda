@@ -743,7 +743,7 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
 
     send_highlight_chat(
         t_init, "<YELLOW>",
-        f"=== KRONIKI RUBIEZY v7.2.0 ({variant.player_count}P) === Inzynier Balansu P1 czeka w Sanktuarium (4, 138), a Kwatermistrz P2 w komnacie (4, 164) [od 10:00]! W panelu Celow (Objectives) dziala ZEGAR FALI, wywiad Glownego Uderzenia oraz skrot zasad TL;DR!",
+        f"=== KRONIKI RUBIEZY v7.2.1 ({variant.player_count}P) === Inzynier Balansu P1 czeka w Sanktuarium (4, 138), a Kwatermistrz P2 w komnacie (4, 164) [od 10:00]! W panelu Celow (Objectives) dziala ZEGAR FALI, wywiad Glownego Uderzenia oraz skrot zasad TL;DR!",
         recipients=human_players,
     )
 
@@ -1488,7 +1488,7 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
 
 def setup_main_thrust_system(tm, ctx: dict) -> dict:
     """
-    Główne Uderzenie (v7.2.0 / R18):
+    Główne Uderzenie (v7.2.1 / R18):
     - Od Fali 5 do Fali 14 na `-83s` przed falą 1-tickowa kaskada `Chance` (`33% / 50% / fallback`)
       losuje jedną z 3 bram (`1=Północ`, `2=Centralna`, `3=Wschodnia`), wysyła flarę, czat
       oraz aktywuje baner w Objectives (`order=108`).
@@ -1698,7 +1698,7 @@ def setup_main_thrust_system(tm, ctx: dict) -> dict:
 
 def setup_khan_courier_system(tm, ctx: dict) -> list:
     """
-    Kurier Chana (v7.2.0 / R18):
+    Kurier Chana (v7.2.1 / R18):
     - Wyrusza 47s po falach F5, F7, F9, F11, F13 jedną z 3 czystych tras (`RELIC_CART` P8).
     - Przechwycenie w 3 minuty ustawia `var_thrust_cancelled = 1` (anulując najbliższe Główne Uderzenie)
       oraz przyznaje graczom ludzkim po +200Złota i +200Żywności (× `eco_reward_mult`).
@@ -1740,7 +1740,7 @@ def setup_khan_courier_system(tm, ctx: dict) -> list:
             tm.add_trigger(f"{prefix}_Reached_{r_id}", enabled=False, looping=False)
             for r_id in (1, 2, 3)
         ]
-        t_timeout = tm.add_trigger(f"{prefix}_Timeout_220s", enabled=False, looping=False)
+        t_timeout = tm.add_trigger(f"{prefix}_Timeout_190s", enabled=False, looping=False)
         t_killed = tm.add_trigger(f"{prefix}_Killed", enabled=False, looping=False)
 
         episode_triggers = [
@@ -1945,7 +1945,7 @@ def setup_khan_courier_system(tm, ctx: dict) -> list:
 
 def setup_gate_overload_alerts(tm, ctx: dict) -> list:
     """
-    Alerty Przeciążenia Bramy (v7.2.0 / R18):
+    Alerty Przeciążenia Bramy (v7.2.1 / R18):
     - Startery `5s / 7s / 9s` uruchamiają pętle `timer=30` (zawsze w `:05/:35`, `:07/:37`, `:09/:39`,
       zero kolizji z `:00/:30` fal) zliczające `P5-P8` w strefie bramy przez `count_units_into_variable`.
     - Przekroczenie progu (`4P: >=35`, `3P: >=28`, `2P: >=22`) uruchamia alarm SOS, flarę,
@@ -1958,8 +1958,8 @@ def setup_gate_overload_alerts(tm, ctx: dict) -> list:
 
     gate_specs = [
         ("North", 5, (36, 86, 60, 110), 48, 100, "BRAMA PÓŁNOCNA", ctx["variables"]["var_gate_north"]),
-        ("Center", 7, (92, 102, 118, 126), 104, 114, "BRAMA CENTRALNA", ctx["variables"]["var_gate_center"]),
-        ("East", 9, (92, 150, 118, 174), 104, 162, "BRAMA WSCHODNIA", ctx["variables"]["var_gate_east"]),
+        ("Center", 13, (92, 102, 118, 126), 104, 114, "BRAMA CENTRALNA", ctx["variables"]["var_gate_center"]),
+        ("East", 19, (92, 150, 118, 174), 104, 162, "BRAMA WSCHODNIA", ctx["variables"]["var_gate_east"]),
     ]
 
     all_alert_triggers = []

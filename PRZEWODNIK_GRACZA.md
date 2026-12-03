@@ -1,6 +1,6 @@
-# Przewodnik Gracza — Kroniki Rubieży: Horda i Ekspedycje (v7.2.0)
+# Przewodnik Gracza — Kroniki Rubieży: Horda i Ekspedycje (v7.2.1)
 
-Krótka ściągawka przed meczem — najważniejsze zasady, podział ról na mapie, rekomendowana ścieżka wypraw oraz wybór jednego z **3 wariantów liczby graczy (`4P`, `3P`, `2P`)** z pakietem **`v7.2.0` („Wywiad, Front i Odciążenie”)**.
+Krótka ściągawka przed meczem — najważniejsze zasady, podział ról na mapie, rekomendowana ścieżka wypraw oraz wybór jednego z **3 wariantów liczby graczy (`4P`, `3P`, `2P`)** z pakietem **`v7.2.1` („Wywiad, Front i Odciążenie”)**.
 
 ---
 
@@ -13,7 +13,7 @@ Krótka ściągawka przed meczem — najważniejsze zasady, podział ról na map
   * **`2P`** (`Kroniki_Rubiezy_Horda_Coop_2P`): `P1–P2` (ludzie, `+2` chłopów na start = `8`, maks. pop `325`, nagrody eko `150%`, próg SOS **`>= 22`**) + **`P3` (Garnizon Bramy Północnej: Zamek `(48, 110)` + 2 Wieże, limit `14` jedn.)** + **`P4` (Straż Cytadeli do `10` jedn. + Market `(46, 148)`)**. Skala Hordy `58%`. `P2` startuje na Wschodzie `(76, 166)`!
 - **Wywiad Frontu i Odciążenie (`v7.2.0`):**
   * **Główne Uderzenie (`-83s` przed F5–F14):** na `1:23` przed każdą falą zwiad losuje 1 z 3 bram (flara + baner w Objectives) — na tę bramę nadciągnie dodatkowy koszyk piechoty, łuczników i jazdy (bez Słoni, Moździerzy i Imamów).
-  * **Kurier Chana (`+47s` po F5, F7, F9, F11, F13):** wóz z rozkazami (`250 HP`, złota poświata) jedzie z flarami po mapie — zniszczenie go w 3 min daje **`+200G/+200F`** (`× eco_reward_mult`) i **ANULUJE najbliższe Główne Uderzenie**!
+  * **Kurier Chana (`+47s` po F5, F7, F9, F11, F13 — pojawia się po każdej z 5 wybranych fal i anuluje Główne Uderzenie kolejnej fali, ginie najpóźniej po `190s`):** wóz z rozkazami (`250 HP`, złota poświata) jedzie z flarami po mapie — zniszczenie go w ok. 3 min daje **`+200G/+200F`** (`× eco_reward_mult`) i **ANULUJE najbliższe Główne Uderzenie**!
   * **Alerty Przeciążenia Bramy (`SOS`):** czujniki co `30s` (w `:05 / :07 / :09`) alarmują flarą i dźwiękiem, gdy pod bramą zbierze się krytyczna liczba wrogów (`35 / 28 / 22`).
 - **Ustawienia i Fale:** Ludzie (`P2` najlepiej Hiszpanie) vs `P5–P8` (AI **Extreme**). 14 fal od `8:30` do `92:00` (Fale 7–14 rozrzedzone co 6–8 min, potem Endless co 10 min od `102:00`) — zegar do kolejnej fali, Główne Uderzenie i poziom trudności są zawsze na górze **Objectives**, a skrót tych zasad (`TL;DR`) znajduje się na górze zakładki **Objectives** po kliknięciu ikony w górnym pasku gry oraz w **Hints**.
 - **Role (`4P` / w `3P` i `2P` `P2` przejmuje Wschód `(76, 166)` + Mur `Q1`):**
@@ -53,7 +53,7 @@ Krótka ściągawka przed meczem — najważniejsze zasady, podział ról na map
   * Posiada nieśmiertelnego Króla w szczelnie odizolowanym klifami i lasem **Sanktuarium Balansu** na zachodniej krawędzi mapy `(4, 138)` (komnata jest zawsze widoczna dla całej drużyny). Wejście Królem na **górną `(4, 135)`** lub **dolną flagę `(4, 141)`** pozwala w dowolnej chwili meczu zwiększyć (`+1`, `+2`) lub zmniejszyć (`-1`, `-2`) poziom trudności Hordy.
 
 * **Gracz 2 (Czerwony — Cytadela, Handel i Kwatermistrz Twierdzy):**
-  * Startuje w bezpiecznym sercu bazy obok **Cytadeli (Feitorii)**, ze zwiększonym na starcie limitem populacji (`220`) i sześcioma gotowymi domkami.
+  * Startuje w bezpiecznym sercu bazy obok **Cytadeli (Feitorii)**, ze zwiększonym na starcie limitem populacji (`250` w `4P`, `275` w `3P`, `325` w `2P`; w tym `+30` z Q1) i sześcioma gotowymi domkami.
   * Odpowiada za gospodarkę, handel wozami (Plac Targowy jest w lewym dolnym rogu mapy) oraz za mobilne odwody w głębi bazy — szczególnie przeciwko wrogim **Szakalom**, które omijają walkę na bramach i wpadają prosto między naszych chłopów pod Town Center!
   * Obsługuje szczelnie odizolowany **Posterunek Kwatermistrza Twierdzy** (`4, 164` na zachodniej krawędzi mapy — odblokowywany o **`10:00`** po Fali 1). Wchodząc **wyłącznie swoim Królem** na jedną z dwóch flag, może raz na **4 minuty** wezwać wsparcie rosnące wraz z czasem meczu (po każdym odnowieniu na `(4, 164)` pojawia się **flara, sygnał dźwiękowy dla P2 i komunikat `[KWATERMISTRZ P2 - GOTOWY!]`**, a przy bezczynności **`107s` Autopilot** wypłaca awaryjne `60%` pakietu Eko bez naprawy murów, żeby nie tracić cykli w ferworze walki):
     * **Poziom 1 (`10:00–20:00` — Mały Bonus):** Flaga Północna `(4, 161)` daje **`4x Konkwistador + 1x Mangonel`** wokół `(54, 149)`; Flaga Południowa `(4, 167)` daje **`+125 Żywności/Drewna i +100 Złota`** każdemu graczowi *(bez naprawy murów)*.
@@ -132,8 +132,8 @@ Poza głównymi obozami na rubieżach ukryte są także trzy punkty eksploracyjn
 
 ---
 
-## 8. Pakiet „Wywiad, Front i Odciążenie” (`v7.1.0 -> v7.2.0 / Etap R18`)
+## 8. Pakiet „Wywiad, Front i Odciążenie” (`v7.1.0 -> v7.2.1 / Etap R18`)
 
 1. **Główne Uderzenie (`-83s` przed falami `F5–F14`):** na `83s` przed każdą falą zwiad losuje jedną z 3 bram (Północną, Centralną lub Wschodnią), puszcza flarę i wyświetla baner w `Objectives`; w chwili fali na tę bramę uderza dodatkowy koszyk piechoty, łuczników i jazdy (bez Słoni, Moździerzy i Imamów).
 2. **Kurier Chana (`+47s` po `F5, F7, F9, F11, F13`):** opancerzony wóz `Relic Cart (1304)` (`250 HP`, pancerz `2/4`, status bohatera) jedzie z flarami jedną z 3 czystych tras — zniszczenie go w 3 minuty daje drużynie `+200G/+200F` (`× eco_reward_mult`) i **ANULUJE najbliższe Główne Uderzenie**!
-3. **Odciążenie uwagi graczy:** **Autopilot Kwatermistrza P2** (`107s` bezczynności -> awaryjne `60%` konwoju Eko), **Alerty Przeciążenia Bramy `SOS`** (`30s` pętla w fazach `5/7/9s`, próg `>= 35 / 28 / 22`, cooldown `60s`) oraz **Ostatnia Reduta Cytadeli** (`Feitoria` `6000 HP`, poniżej `40%` / `2400 HP` jednorazowa naprawa `+1000 HP` i `6x Halabardnik + 6x Arbalester`).
+3. **Odciążenie uwagi graczy:** **Autopilot Kwatermistrza P2** (`107s` bezczynności -> awaryjne `60%` konwoju Eko), **Alerty Przeciążenia Bramy `SOS`** (`30s` pętla w fazach `5/13/19s`, próg `>= 35 / 28 / 22`, cooldown `60s`) oraz **Ostatnia Reduta Cytadeli** (`Feitoria` `6000 HP`, poniżej `40%` / `2400 HP` jednorazowa naprawa `+1000 HP` i `6x Halabardnik + 6x Arbalester`).

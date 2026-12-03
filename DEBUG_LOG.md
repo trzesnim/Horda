@@ -609,3 +609,9 @@ Dzięki temu przejście `0 -> -1` odejmuje dokładnie `hp_delta_down` (ok. 15% b
   * **`4P` (`Kroniki_Rubiezy_Horda_Coop.aoe2scenario`):** **`268 041` B**, **`1235` triggerów**, **`7` zmiennych**, **`5350` obiektów** (`P0=5142, P1=37, P2=18, P3=26, P4=39, P5=13, P6=12, P7=10, P8=53`), `09_Diff_*` ID `595..602`.
   * **`3P` (`Kroniki_Rubiezy_Horda_Coop_3P.aoe2scenario`):** **`238 809` B**, **`1227` triggerów**, **`7` zmiennych**, **`5225` obiektów** (`P0=5029, P1=38, P2=41, P3=27, P4=2, P5=13, P6=12, P7=10, P8=53`), `09_Diff_*` ID `585..592`.
   * **`2P` (`Kroniki_Rubiezy_Horda_Coop_2P.aoe2scenario`):** **`214 053` B**, **`1218` triggerów**, **`7` zmiennych**, **`5057` obiektów** (`P0=4871, P1=39, P2=42, P3=15, P4=2, P5=13, P6=12, P7=10, P8=53`), `09_Diff_*` ID `575..582`.
+
+
+### Wdrożenie 20: Hotfix v7.2.1 (Domknięcie audytu v7.1.0 + v7.2.0) [STATUS: OK]
+* **Zmodyfikowane pliki:** `horde_config.py`, `horde_waves.py`, `horde_quests.py`, `test_horde_scenario.py`, `horda.md`, `PRZEWODNIK_GRACZA.md`, `SCENARIO_DOSSIER.md`, `BALANCE_DOSSIER.md`, `GEMINI.md`, `DEBUG_LOG.md`.
+* **Przyczyna i rozwiązanie:** (1) `courier_timeout_sec` 220 -> 190 (Kurier F5 kończy bieg najpóźniej w F5+237 s, 10 s przed losowaniem F6 w F5+247 s; trigger `*_Timeout_190s`), `07a` usuwa Kuriera `1304` `P8` z całej mapy; (2) startery Alertów Bram 5/7/9 s -> 5/13/19 s (okres 30 s, brak zbieżności 7 mod 30 z `w_sec - 83`); (3) weryfikacja: eskorta `07b` i kontrataki `05_*` już przechodziły przez `scale_comp_by_factor(horde_scale)`, a Mur/Wieże `Q1` już używały `variant.q1_owner` - bez zmian w kodzie; (4) `06d_P2_QM_Mil_*`/`Eco_*` miały już niższe `trigger_id` niż `Autopilot_T*` - dopisano asercję (`test_v721_qm_manual_before_autopilot_and_07a_courier_cleanup`); (5) poprawki dokumentacji i bump wersji do v7.2.1 (opisy w grze, GEMINI.md).
+* **Weryfikacja:** `python -m ruff check .` -> All checks passed!; `python test_horde_scenario.py -v` -> Ran 40 tests, OK (4P/3P/2P).

@@ -1,6 +1,6 @@
 """
 test_horde_scenario.py - Kompleksowy zestaw testow jednostkowych, integracyjnych
-oraz walidacji binarnej plikow .aoe2scenario dla scenariusza Kroniki Rubiezy: Horda (v7.2.0 - 4P/3P/2P).
+oraz walidacji binarnej plikow .aoe2scenario dla scenariusza Kroniki Rubiezy: Horda (v7.2.1 - 4P/3P/2P).
 """
 
 import tempfile
@@ -2532,7 +2532,7 @@ class TestMultiPlayerVariants3PAnd2P(unittest.TestCase):
 
             sc = self.scenarios[p_cnt]
             mm_msg = sc.message_manager
-            self.assertTrue(mm_msg.instructions.startswith(f"KRONIKI RUBIEZY: HORDA I EKSPEDYCJE (v7.2.0 - {p_cnt}P Co-op)"))
+            self.assertTrue(mm_msg.instructions.startswith(f"KRONIKI RUBIEZY: HORDA I EKSPEDYCJE (v7.2.1 - {p_cnt}P Co-op)"))
             self.assertTrue(mm_msg.hints.startswith("TL;DR (NAJWAZNIEJSZE ZASADY W 30 SEKUND):"))
 
             t_map = {t.name: t for t in sc.trigger_manager.triggers}
@@ -2925,7 +2925,7 @@ class TestMultiPlayerVariants3PAnd2P(unittest.TestCase):
 
 
 class TestR18IntelligenceFrontAndRelief(unittest.TestCase):
-    """Testy aktualizacji v7.2.0 (Etap R18 - Wywiad, Front i Odciążenie) we wszystkich 3 wariantach (4P, 3P, 2P)."""
+    """Testy aktualizacji v7.2.1 (Etap R18 - Wywiad, Front i Odciążenie) we wszystkich 3 wariantach (4P, 3P, 2P)."""
 
     @classmethod
     def setUpClass(cls):
@@ -3095,9 +3095,9 @@ class TestR18IntelligenceFrontAndRelief(unittest.TestCase):
                     self.assertGreaterEqual(len(move_cmds), 4)
                     self.assertTrue(all(e.queue_action == 1 for e in move_cmds))
 
-                t_to = t_map[f"{prefix}_Timeout_220s"]
+                t_to = t_map[f"{prefix}_Timeout_190s"]
                 t_kill = t_map[f"{prefix}_Killed"]
-                self.assertEqual(t_to.conditions[0].timer, 220)
+                self.assertEqual(t_to.conditions[0].timer, 190)
                 for r_id in (1, 2, 3):
                     t_reach = t_map[f"{prefix}_Reached_{r_id}"]
                     self.assertLess(t_reach.trigger_id, t_kill.trigger_id)
@@ -3120,8 +3120,26 @@ class TestR18IntelligenceFrontAndRelief(unittest.TestCase):
                     [exp_food] * p_cnt,
                 )
 
+    def test_v721_qm_manual_before_autopilot_and_07a_courier_cleanup(self):
+        """v7.2.1: reczny wybor flag QM ma nizsze trigger_id niz Autopilot; 07a usuwa Kuriera P8 z calej mapy."""
+        for p_cnt in (4, 3, 2):
+            t_map = {t.name: t for t in self.scenarios[p_cnt].trigger_manager.triggers}
+            for tier_tag in ("T1", "T2", "T3"):
+                t_auto = t_map[f"06d_P2_QM_Autopilot_{tier_tag}"]
+                self.assertLess(t_map[f"06d_P2_QM_Mil_{tier_tag}"].trigger_id, t_auto.trigger_id)
+                self.assertLess(t_map[f"06d_P2_QM_Eco_{tier_tag}"].trigger_id, t_auto.trigger_id)
+            t_07a = t_map["07a_All_Settlements_Destroyed_Boss_Warning"]
+            removes = [
+                e for e in t_07a.effects
+                if e.effect_type == EffectId.REMOVE_OBJECT
+                and e.object_list_unit_id == COURIER_UNIT_ID
+                and e.source_player == PlayerId.EIGHT.value
+            ]
+            self.assertEqual(len(removes), 1)
+            self.assertEqual(BALANCE["courier_timeout_sec"], 190)
+
     def test_r18_relief_autopilot_gate_alerts_and_citadel_last_stand(self):
-        """Weryfikuje Autopilot Kwatermistrza (107s, 60%), Alerty Bram (5/7/9s + 30s) oraz Ostatnia Redute Cytadeli (<40% & >0) w 4P/3P/2P."""
+        """Weryfikuje Autopilot Kwatermistrza (107s, 60%), Alerty Bram (5/13/19s + 30s) oraz Ostatnia Redute Cytadeli (<40% & >0) w 4P/3P/2P."""
         for p_cnt in (4, 3, 2):
             sc = self.scenarios[p_cnt]
             profile = VARIANT_PROFILES[p_cnt]
@@ -3150,11 +3168,11 @@ class TestR18IntelligenceFrontAndRelief(unittest.TestCase):
                     ]
                     self.assertEqual(actual_v, [exp_v] * p_cnt, f"{p_cnt}P {tier_tag} zla wyplata Autopilota dla res={res_id}")
 
-            # 2. Alerty Przeciazenia Bramy (5s / 7s / 9s -> petla 30s -> cooldown 60s)
+            # 2. Alerty Przeciazenia Bramy (5s / 13s / 19s -> petla 30s -> cooldown 60s)
             for g_key, phase_s, var_key in (
                 ("North", 5, "var_gate_north"),
-                ("Center", 7, "var_gate_center"),
-                ("East", 9, "var_gate_east"),
+                ("Center", 13, "var_gate_center"),
+                ("East", 19, "var_gate_east"),
             ):
                 t_start = t_map[f"06h_Gate_Alert_{g_key}_Start_{phase_s}s"]
                 t_count = t_map[f"06h_Gate_Alert_{g_key}_Count_30s"]

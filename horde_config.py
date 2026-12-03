@@ -595,7 +595,7 @@ def populate_ingame_scenario_descriptions(scenario, variant: VariantProfile | No
     )
 
     instructions_text = (
-        f"KRONIKI RUBIEZY: HORDA I EKSPEDYCJE (v7.2.0 - {variant.player_count}P Co-op)\n\n"
+        f"KRONIKI RUBIEZY: HORDA I EKSPEDYCJE (v7.2.1 - {variant.player_count}P Co-op)\n\n"
         f"{tldr_block}"
         "USTAWIENIA LOBBY I STARTU:\n"
         f"{setup_lobby_line}\n"
@@ -618,7 +618,7 @@ def populate_ingame_scenario_descriptions(scenario, variant: VariantProfile | No
         f"  * Poziom 1 (10:00-20:00 - Maly Bonus): Flaga Polnocna (4, 161) = 4x Konkwistador + 1x Mangonel wokol (54, 149); Flaga Poludniowa (4, 167) = +{qm_t1_f}F/+{qm_t1_w}W/+{qm_t1_g}G dla kazdego {human_tag} (Autopilot: +{qm_auto_t1_f}F/+{qm_auto_t1_w}W/+{qm_auto_t1_g}G).\n"
         f"  * Poziom 2 (20:00-30:00 - Sredni Bonus): Flaga Polnocna (4, 161) = 4x Konkwistador + 2x Kolubryna; Flaga Poludniowa (4, 167) = +{qm_t2_res} F/W/G dla kazdego {human_tag} + naprawa murow (+250 HP) (Autopilot: +{qm_auto_t2_res} F/W/G).\n"
         f"  * Poziom 3 (od 30:00+ - Duzy Bonus): Flaga Polnocna (4, 161) = 6x Elitarny Konkwistador + 2x Kolubryna + 2x Taran Oblezniczy; Flaga Poludniowa (4, 167) = +{qm_t3_res} F/W/G dla kazdego {human_tag} + naprawa murow (+500 HP) (Autopilot: +{qm_auto_t3_res} F/W/G).\n\n"
-        "WYWIAD FRONTU, KURIER CHANA I ODCIĄŻENIE UWAGI (v7.2.0):\n"
+        "WYWIAD FRONTU, KURIER CHANA I ODCIĄŻENIE UWAGI (v7.2.1):\n"
         "- GLOWNE UDERZENIE (Fale 5-14): dokladnie 83s przed kazda fala zwiad wykrywa i losuje 1 z 3 bram (Polnoc, Centrum, Wschod), puszczajac flare i baner w Objectives; w momencie fali na te brame idzie dodatkowy koszyk posilkow piechoty, lucznikow i jazdy (bez dodatkowych Sloni, Mozdzierzy i Imamow).\n"
         f"- KURIER CHANA (47s po F5, F7, F9, F11 i F13): opancerzony woz Relic Cart P8 (250 HP, pancerz 2/4, szybkosc 1.05, status bohatera) rusza jedna z 3 czystych tras z flarami na starcie, w 60s i 120s. Zniszczenie go w 3 minuty daje kazdemu {human_tag} +{courier_gold}G/+{courier_food}F i ANULUJE najblizsze Glowne Uderzenie!\n"
         f"- ALERTY PRZECIAZENIA BRAMY: niezalezne czujniki na 3 bramach alarmuja flara i dzwiekiem przy >= {variant.gate_alert_threshold} jednostkach wroga P5-P8 w sektorze (cooldown 60s).\n"
@@ -822,7 +822,7 @@ BALANCE = {
     "courier_speed": 1.05,
     "courier_melee_armor": 2,
     "courier_pierce_armor": 4,
-    "courier_timeout_sec": 220,
+    "courier_timeout_sec": 190,
     "courier_reward_gold": 200,
     "courier_reward_food": 200,
     "qm_autopilot_sec": 107,

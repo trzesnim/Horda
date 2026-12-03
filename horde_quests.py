@@ -18,6 +18,7 @@ from horde_config import (
     ATTR_SEARCH_RADIUS,
     ATTR_WORK_RATE,
     BALANCE,
+    COURIER_UNIT_ID,
     ELITE_BATTLE_ELEPHANT_ID,
     ENEMY_UNIT_REGISTRY,
     FEITORIA_ID,
@@ -1417,6 +1418,16 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
         safe_call(t_boss_warn.new_effect.deactivate_trigger, trigger_id=mt_t.trigger_id)
     for cur_t in ctx.get("courier_triggers", []):
         safe_call(t_boss_warn.new_effect.deactivate_trigger, trigger_id=cur_t.trigger_id)
+
+    safe_call(
+        t_boss_warn.new_effect.remove_object,
+        source_player=PlayerId.EIGHT,
+        object_list_unit_id=COURIER_UNIT_ID,
+        area_x1=0,
+        area_y1=0,
+        area_x2=MAP_SIZE - 1,
+        area_y2=MAP_SIZE - 1,
+    )
 
     safe_call(t_boss_warn.new_effect.deactivate_trigger, trigger_id=t_clear_mage_shield.trigger_id)
     for aura_t in (t_shield_on, t_mage_heal_pulse, t_mage_beacon, t_shield_off):
