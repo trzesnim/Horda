@@ -42,7 +42,19 @@ FINAL_BOSS_HERO_ID = UnitInfo.SUBOTAI.ID
 MAP_REVEALER_ID = 837
 
 
-FLARE_UNIT_ID = 112
+FLARE_UNIT_ID = OtherInfo.FLARE.ID  # 274
+
+
+TEMP_MAP_REVEAL_ID = OtherInfo.SMALL_TEMP_MAP_REVEAL.ID  # 112
+
+
+SOUND_TRIBUTE = "Play_Tribute"
+
+
+SOUND_ALARM = "Play_Under_Attack"
+
+
+SOUND_BOSS_HORN = "Play_Wonder_Started"
 
 
 TORCH_ID = 499
@@ -454,6 +466,7 @@ class VariantProfile:
     p4_citadel_guard_cap: int = 0
     p3_north_guard_cap: int = 0
     gate_alert_threshold: int = 35
+    boss_scale_floor: float = 1.00
 
 
 VARIANT_PROFILES: dict[int, VariantProfile] = {
@@ -474,6 +487,7 @@ VARIANT_PROFILES: dict[int, VariantProfile] = {
         p4_citadel_guard_cap=0,
         p3_north_guard_cap=0,
         gate_alert_threshold=35,
+        boss_scale_floor=1.00,
     ),
     3: VariantProfile(
         player_count=3,
@@ -483,15 +497,16 @@ VARIANT_PROFILES: dict[int, VariantProfile] = {
         citadel_owner=PlayerId.FOUR,
         qm_owner=PlayerId.TWO,
         q1_owner=PlayerId.TWO,
-        horde_scale=0.78,
-        pop_cap=275,
+        horde_scale=0.92,
+        pop_cap=260,
         extra_start_vills=1,
-        eco_reward_mult=1.25,
+        eco_reward_mult=1.10,
         q2_shield_heal=300,
         boss_regen_per_3s=135,
         p4_citadel_guard_cap=12,
         p3_north_guard_cap=0,
         gate_alert_threshold=28,
+        boss_scale_floor=0.85,
     ),
     2: VariantProfile(
         player_count=2,
@@ -501,15 +516,16 @@ VARIANT_PROFILES: dict[int, VariantProfile] = {
         citadel_owner=PlayerId.FOUR,
         qm_owner=PlayerId.TWO,
         q1_owner=PlayerId.TWO,
-        horde_scale=0.58,
+        horde_scale=0.68,
         pop_cap=325,
         extra_start_vills=2,
-        eco_reward_mult=1.50,
+        eco_reward_mult=1.30,
         q2_shield_heal=220,
         boss_regen_per_3s=100,
         p4_citadel_guard_cap=10,
         p3_north_guard_cap=14,
         gate_alert_threshold=22,
+        boss_scale_floor=0.70,
     ),
 }
 
@@ -571,7 +587,7 @@ def populate_ingame_scenario_descriptions(scenario, variant: VariantProfile | No
             "  * P4 (Zolty - Pasywny Sojusznik AI): Straz Cytadeli (54, 146) (uzupelniana co 6 min do 12 jedn. wewnatrz Twierdzy) + Targowisko (46, 148) do handlu.\n"
         )
         setup_lobby_line = f"- Gracze P1-P3 (ludzie, +1 chlop na start, P2 najlepiej Hiszpanie) + P4 (Pasywny Sojusznik AI) vs P5-P8 (AI Extreme). Skala Hordy: {scale_pct}%, limit pop: {variant.pop_cap}, nagrody eko: {eco_pct}%."
-        start_houses_line = "- Gracze P1-P3 startuja z 2 wybudowanymi domkami na polnoc od TC, 7 wiesniakami (+1 bonusowy) oraz +25 Bonus Pop Cap (max 275 po Q1 i Q3); Cytadela i jej populacja naleza do Sojusznika P4."
+        start_houses_line = "- Gracze P1-P3 startuja z 2 wybudowanymi domkami na polnoc od TC, 7 wiesniakami (+1 bonusowy) oraz +10 Bonus Pop Cap (max 260 po Q1 i Q3); Cytadela i jej populacja naleza do Sojusznika P4."
         q2_cannon_owner = "P3"
     else:
         roles_tldr = (
@@ -586,16 +602,16 @@ def populate_ingame_scenario_descriptions(scenario, variant: VariantProfile | No
 
     tldr_block = (
         "TL;DR (NAJWAZNIEJSZE ZASADY W 30 SEKUND):\n"
-        f"- CEL GRY: Bron Cytadeli ({citadel_label}, 6000 HP; ponizej 40% HP uruchamia Ostatnia Redute +1000 HP i 12 obroncow!) w sercu bazy (54, 146) - jej utrata to natychmiastowa porazka wszystkich! Wyjdz za mury, zniszcz 6 Twierdz Hordy (G1-G3), a po 60s na powrot armii zgladz Wielkiego Chana Subotaia (4500 HP) przed Brama Centralna.\n"
-        f"- USTAWIENIA I FALE: {setup_lobby_line[2:]} 14 fal od 8:30 do 92:00 (od F7 rozrzedzone co 6-8 min; potem Endless co 10 min od 102:00). Od F5 do F14 na -83s przed fala losuje sie GLOWNE UDERZENIE (flara + baner w Objectives), a po F5/F7/F9/F11/F13 wyjezdza KURIER CHANA (przechwycenie anuluje Glowne Uderzenie!). Przy {variant.gate_alert_threshold}+ wrogach pod brama wlacza sie alarm SOS.\n"
+        f"- CEL GRY: Bron Cytadeli ({citadel_label}, 6000 HP; ponizej 40% HP uruchamia Ostatnia Redute +1000 HP i 12 obroncow!) w sercu bazy (54, 146) - jej utrata to natychmiastowa porazka wszystkich! Wyjdz za mury, zniszcz 6 Twierdz Hordy (G1-G3; Q3/G2 wymagaja 3 kluczowych budynkow + oczyszczenia obozu, a G3 wszystkich 3 Zamkow i oczyszczenia obozu!), a po Przedniej Strazy (30s) zgladz Wielkiego Chana Subotaia (6500 HP) przed Brama Centralna.\n"
+        f"- USTAWIENIA I FALE: {setup_lobby_line[2:]} 14 fal od 8:30 do 92:00 (od F7 rozrzedzone co 6-8 min; potem Endless co 10 min od 102:00; w F6-F14 przez Brame Centralna stale naciera Gwardia Chana P8). Od F5 do F14 na -83s przed fala losuje sie GLOWNE UDERZENIE (flara + baner w Objectives), a po F5/F7/F9/F11/F13 wyjezdza KURIER CHANA (predkosc 0.48, 3 pingi z odslona 0/45/90s; przechwycenie anuluje Glowne Uderzenie!). Przy {variant.gate_alert_threshold}+ wrogach pod brama wlacza sie alarm SOS.\n"
         f"- ROLE GRACZY ({variant.player_count}P Co-op):\n"
         f"{roles_tldr}"
-        "- WYPRAWY (SETTLEMENTY I QUESTY): Zburzenie kazdego Settlementu (G1-G3) daje surowce i na stale wylacza jego fale oraz jednostki specjalne (wywolujac jeden kontratak i Furie). Questy (Q1-Q4) daja potezne perki calej druzynie (Q1: mur i handel; Q2: rozbij 2 Baszty Bombardowe by zdjac tarcze Uniwersytetu -> bonus strzelcow/jazdy; Q3: staly dochod co 1 min; Q4: przetrwaj 30s odwetu -> +30% HP/pancerz i Wielki Klasztor).\n"
+        "- WYPRAWY (SETTLEMENTY I QUESTY): Zburzenie kazdego Settlementu (G1-G3) daje surowce i na stale wylacza jego fale oraz jednostki specjalne (wywolujac jeden kontratak i Furie; w G2/G3/Q3 uszkodzenie obozu wzywa lokalna odsiecz antykawalerii). Questy (Q1-Q4) daja potezne perki calej druzynie (Q1: mur i handel; Q2: rozbij 2 Baszty Bombardowe by zdjac tarcze Uniwersytetu -> bonus strzelcow/jazdy; Q3: staly dochod co 1 min; Q4: przetrwaj 30s odwetu -> +30% HP/pancerz i Wielki Klasztor).\n"
         "- 3 ZLOTE ZASADY W WALCE: (1) W pierwszej kolejnosci zabijaj Arcymaga (Imama) przed Brama Centralna (daje kolumnie P7 tarcze +8/+8 pancerza i leczy pobliskich wrogow +25 HP/3s!), (2) Chron wiesniakow pod TC przed szybkimi Szakalami (7 ataku!), (3) Nie buduj na polanach spawnu Hordy przed bramami (fala niszczy budynki w miejscu swojego pojawienia sie).\n\n"
     )
 
     instructions_text = (
-        f"KRONIKI RUBIEZY: HORDA I EKSPEDYCJE (v7.2.1 - {variant.player_count}P Co-op)\n\n"
+        f"KRONIKI RUBIEZY: HORDA I EKSPEDYCJE (v7.3.0 - {variant.player_count}P Co-op)\n\n"
         f"{tldr_block}"
         "USTAWIENIA LOBBY I STARTU:\n"
         f"{setup_lobby_line}\n"
@@ -614,13 +630,14 @@ def populate_ingame_scenario_descriptions(scenario, variant: VariantProfile | No
         "  * Poziom +2 (Ekstremalny): +50% fal, +30 HP, +4 Ataku wroga.\n"
         "- Po kazdej zmianie Krol jest automatycznie zatrzymywany i wraca na srodek (4, 138) (zmiana trudnosci jest dostepna w kazdym momencie gry, bez blokad).\n\n"
         "POSTERUNEK KWATERMISTRZA P2 (Wspolrzedne 4, 164 na zachodniej krawedzi mapy - pelna izolacja, odblokowywany w 10:00):\n"
-        "- Gracz 2 (Czerwony) posiada Kwatermistrza (Krola P2 na 4, 164) w zamknietej komnacie 5x9 (x=2..6, y=160..168) z dwiema roznymi flagami rozkazow (odblokowanie w 10:00 po Fali 1, wspolny cooldown 240s / 4 min; dziala po wejsciu Krolem P2 na flage; przy bezczynnosci 107s Autopilot wysyla awaryjnie 60% pakietu Eko bez naprawy murow):\n"
+        "- Gracz 2 (Czerwony) posiada Kwatermistrza (Krola P2 na 4, 164) w zamknietej komnacie 5x9 (x=2..6, y=160..168) z dwiema roznymi flagami rozkazow (odblokowanie w 10:00 po Fali 1, wspolny cooldown 240s / 4 min; baner gotowosci wyswietla sie w Objectives; przy bezczynnosci 107s Autopilot wysyla awaryjnie 60% pakietu Eko bez naprawy murow):\n"
         f"  * Poziom 1 (10:00-20:00 - Maly Bonus): Flaga Polnocna (4, 161) = 4x Konkwistador + 1x Mangonel wokol (54, 149); Flaga Poludniowa (4, 167) = +{qm_t1_f}F/+{qm_t1_w}W/+{qm_t1_g}G dla kazdego {human_tag} (Autopilot: +{qm_auto_t1_f}F/+{qm_auto_t1_w}W/+{qm_auto_t1_g}G).\n"
         f"  * Poziom 2 (20:00-30:00 - Sredni Bonus): Flaga Polnocna (4, 161) = 4x Konkwistador + 2x Kolubryna; Flaga Poludniowa (4, 167) = +{qm_t2_res} F/W/G dla kazdego {human_tag} + naprawa murow (+250 HP) (Autopilot: +{qm_auto_t2_res} F/W/G).\n"
         f"  * Poziom 3 (od 30:00+ - Duzy Bonus): Flaga Polnocna (4, 161) = 6x Elitarny Konkwistador + 2x Kolubryna + 2x Taran Oblezniczy; Flaga Poludniowa (4, 167) = +{qm_t3_res} F/W/G dla kazdego {human_tag} + naprawa murow (+500 HP) (Autopilot: +{qm_auto_t3_res} F/W/G).\n\n"
-        "WYWIAD FRONTU, KURIER CHANA I ODCIĄŻENIE UWAGI (v7.2.1):\n"
+        "WYWIAD FRONTU, KURIER CHANA I ODCIĄŻENIE UWAGI (v7.3.0):\n"
         "- GLOWNE UDERZENIE (Fale 5-14): dokladnie 83s przed kazda fala zwiad wykrywa i losuje 1 z 3 bram (Polnoc, Centrum, Wschod), puszczajac flare i baner w Objectives; w momencie fali na te brame idzie dodatkowy koszyk posilkow piechoty, lucznikow i jazdy (bez dodatkowych Sloni, Mozdzierzy i Imamow).\n"
-        f"- KURIER CHANA (47s po F5, F7, F9, F11 i F13): opancerzony woz Relic Cart P8 (250 HP, pancerz 2/4, szybkosc 1.05, status bohatera) rusza jedna z 3 czystych tras z flarami na starcie, w 60s i 120s. Zniszczenie go w 3 minuty daje kazdemu {human_tag} +{courier_gold}G/+{courier_food}F i ANULUJE najblizsze Glowne Uderzenie!\n"
+        "- GWARDIA CHANA (Fale 6-14): niezaleznie od zburzonych Settlementow, w falach W06-W14 przed Brama Centralna regularnie maszeruje Gwardia Chana P8 (wygasa dopiero po upadku 6. Settlementu).\n"
+        f"- KURIER CHANA (47s po F5, F7, F9, F11 i F13): opancerzony woz Relic Cart P8 (250 HP, pancerz 2/4, szybkosc 0.48, status bohatera) rusza jedna z 3 czystych tras (SEKTOR POLNOC / CENTRUM / WSCHOD) z 3 pingami i odslonieciem mgly na starcie, w 45s i 90s. Zniszczenie go w 190s daje kazdemu {human_tag} +{courier_gold}G/+{courier_food}F i ANULUJE najblizsze Glowne Uderzenie!\n"
         f"- ALERTY PRZECIAZENIA BRAMY: niezalezne czujniki na 3 bramach alarmuja flara i dzwiekiem przy >= {variant.gate_alert_threshold} jednostkach wroga P5-P8 w sektorze (cooldown 60s).\n"
         "- OSTATNIA REDUTA CYTADELI: Feitoria ma jawne 6000 HP; gdy spadnie ponizej 40% (< 2400 HP, > 0), jednorazowo naprawia sie o +1000 HP i przyzywa Gwardie Cytadeli (6x Halabardnik + 6x Arbalester).\n\n"
         "SZLAK HANDLOWY I PLAC GRACZY (Lewy dolny rog mapy x=2..24, y=176..198):\n"
@@ -635,7 +652,7 @@ def populate_ingame_scenario_descriptions(scenario, variant: VariantProfile | No
         "  * Twardy Limit (65:30): zatrzymuje cala eskalacje czasowa na pulapie +67 HP i +9 Ataku!\n"
         "- Od 47. minuty (Fale 8, 10, 13, 14 i Endless) wybrana fala wysyla szturm na SZLAK HANDLOWY w kierunku Bramy Handlowej.\n"
         "- W Falach 9 (54:00, alarmy 52:00 i 53:30) i 12 (76:00, alarmy 74:00 i 75:30) Saperzy P6 wyrabuja przesieki w lesie (6x11 na polnocy, 11x6 na wschodzie; sklady skalowane poziomem trudnosci)!\n"
-        f"- FINALOWY BOSS FIGHT: Po zniszczeniu wszystkich 6 Settlementow Hordy wylacza sie aura Imama, morale wroga slabnie (P8 traci polowe Furii Settlementow: -42 HP i -4 Ataku) i macie 60 sekund na powrot armii pod Brama Centralna (104, 114), zanim Wielki Chan Subotai (4500 HP) uderzy z (116, 114) wsparty skrzydlami na Brame Polnocna (68, 60 -> 48, 136) i Wschodnia (116, 162 -> 68, 152). Dopoki w strefie bitwy (15..140, 85..185) zyje przynajmniej 1 Zelazny Slon gwardii P8, Chan regeneruje +{variant.boss_regen_per_3s} HP co 3s! Zgladz Chana, aby wygrac!\n"
+        f"- FINALOWY BOSS FIGHT: Po zniszczeniu wszystkich 6 Settlementow Hordy wylacza sie aura Imama, morale wroga slabnie (P8 traci polowe Furii Settlementow: -42 HP i -4 Ataku) i macie 60 sekund na przegrupowanie przed Brama Centralna (w 30s Przednia Straz uderza na Brame Polnocna i Wschodnia, w 45s ostrzezenie -15s, a w 60s Wielki Chan Subotai [6500 HP, pancerz 10/12] uderza z (116, 114) z potrojna flara i sygnalizatorem co 15s!). Dopoki w strefie bitwy (15..140, 85..185) zyje przynajmniej 1 Zelazny Slon gwardii P8, Chan regeneruje +{variant.boss_regen_per_3s} HP co 3s! Zgladz Chana, aby wygrac!\n"
     )
 
     hints_text = (
@@ -647,8 +664,8 @@ def populate_ingame_scenario_descriptions(scenario, variant: VariantProfile | No
         "4. Mozdzierz Oblezniczy (Onager P6 - Glass Cannon): 70 HP (nie skaluje HP!), pancerz 0/3, szybkosc 0.58, 21 zasiegu, spowolniony lot pocisku (3.2), wybuch co 10s, MARTWA STREFA 6 kratek. Pociski maja Blast Attack Level = 2 (nie scinaja drzew wokol bram).\n"
         "5. Snajperzy (Janczarzy P6): 90 HP, 19 zasiegu, ~107 dmg w 1 cel.\n"
         "6. Berserkerzy i Kamikaze (P5): Szybkie jednostki szturmowe o zerowym pancerzu na strzaly.\n"
-        "7. Kurier Chana (Woz Relic Cart P8 - Cel Dywersyjny): 250 HP, pancerz 2/4, szybkosc 1.05, status bohatera. Rusza 47s po F5/F7/F9/F11/F13 z flarami trasy; zabicie go daje surowce i anuluje nastepne Glowne Uderzenie!\n"
-        f"8. Wielki Chan Subotai (P8 - Finalowy Boss): 4500 HP, 45 ataku, 8/10 pancerza, szybkosc 0.85. Po upadku 6 Settlementow wylacza sie aura Imama, morale Hordy slabnie (-42 HP, -4 ataku dla P8), a gracze dostaja 60s na przegrupowanie, po czym Boss pojawia sie z eskorta P8 na (116, 114), Arcymagami P7 na (118, 122) oraz skrzydlami na Brame Polnocna (68, 60 -> 48, 136) i Wschodnia (116, 162 -> 68, 152). Dopoki w strefie bitwy (15..140, 85..185) zyje choc 1 Zelazny Slon P8, Chan odzyskuje +{variant.boss_regen_per_3s} HP co 3s - wybij najpierw gwardie sloni lub skup caly ogien na Chanie!\n"
+        "7. Kurier Chana (Woz Relic Cart P8 - Cel Dywersyjny): 250 HP, pancerz 2/4, szybkosc 0.48, status bohatera. Rusza 47s po F5/F7/F9/F11/F13 z nazwa sektora oraz 3 flarami z odslona trasy (0s, 45s, 90s); zabicie go w 190s daje surowce i anuluje nastepne Glowne Uderzenie!\n"
+        f"8. Wielki Chan Subotai (P8 - Finalowy Boss): 6500 HP, 45 ataku, 10/12 pancerza, szybkosc 0.85. Po upadku 6 Settlementow wylacza sie aura Imama, morale Hordy slabnie (-42 HP, -4 ataku dla P8), w 30s Przednia Straz atakuje skrzydla (68,60 -> 48,136 oraz 116,162 -> 68,152), w 45s przychodzi alarm -15s, a w 60s Boss pojawia sie z eskorta P8 na (116, 114) i Arcymagami P7 na (118, 122) (potrojna flara + beacon co 15s). Dopoki w strefie bitwy (15..140, 85..185) zyje choc 1 Zelazny Slon P8, Chan odzyskuje +{variant.boss_regen_per_3s} HP co 3s - wybij najpierw gwardie sloni lub skup caly ogien na Chanie!\n"
     )
 
     scouts_text = (
@@ -656,16 +673,16 @@ def populate_ingame_scenario_descriptions(scenario, variant: VariantProfile | No
         "- UWAGA: Kazdy wykonany Quest (Q1-Q4) daje potezne nagrody graczom, ale wywoluje tez Adaptacje Hordy:\n"
         f"  * Q1 Karawanseraj (154, 190): Mur Handlowy (y=186, baszty y=184, otwory wypadowe x=122..123 i 170..171), Market sojuszniczy (195, 194), +30 Popu, +20% szybsi Wiesniacy i 4 szybkie wozy handlowe (+{poi1_res}->{scale_eco_reward(500, variant.eco_reward_mult)} Zlota). [Adaptacja Hordy: +8 HP, +1 Atak]\n"
         f"  * Q2 Klif Artylerii (28, 32 - Dwuetapowy): Po obudzeniu garnizonu Q2 wlacza sie oslona leczaca Uniwersytetu (+{variant.q2_shield_heal} HP/2s); zniszcz 2 wysuniete Baszty Artyleryjskie (24, 34 i 32, 34), aby zdjac oslone! Nagroda: Balistyka, Chemia, Siege Engineers, Thumb Ring, +2 Zasiegu i +4 Ataku strzelcow (w tym UU), +12% szybkosci i +4 Ataku jazdy, +12% szybkosci strzelcow konnych (w tym UU), 2x Kolubryna dla {q2_cannon_owner} na (27, 36) i (29, 36) oraz wizja na G2 Akademia! [Adaptacja Hordy: +8 HP, +1 Atak]\n"
-        f"  * Q3 Skarbiec (142, 118): +20 Popu i staly dochod co minute (+{t_res['food']}F, +{t_res['wood']}W, +{t_res['gold']}G, +{t_res['stone']}S dla KAZDEGO gracza {human_tag}). [Adaptacja Hordy: +10 HP, +1 Atak]\n"
+        f"  * Q3 Skarbiec (142, 118): Wymaga zburzenia Kreposta i 2 zachodnich Baszt (Keep) oraz oczyszczenia obozu (<=3 obroncow w +-16); przy <75% HP Kreposta lub upadku baszty wzywa lokalna odsiecz (8x Halberdier + 6x Heavy Camel). Nagroda: +20 Popu i staly dochod co minute (+{t_res['food']}F, +{t_res['wood']}W, +{t_res['gold']}G, +{t_res['stone']}S dla KAZDEGO gracza {human_tag}). [Adaptacja Hordy: +10 HP, +1 Atak]\n"
         "  * Q4 Krwawy Oltarz (105, 20 - Dwuetapowy): Zburzenie Klasztoru spawnuje Relikt i odwet P7; przetrwaj 30s Krwawego Odwetu Zakonu! Nagroda: +30% HP armii, +2/+2 pancerza, +40% szybsza produkcja wojska, Arcymagowie oslabieni do 120 HP oraz Wielki Klasztor na (58, 152) i 2 Mnichow P1 na (57, 155) i (59, 155)! [Adaptacja Hordy: +10 HP, +1 Atak]\n"
         "- Trzy Zdarzenia Eksploracyjne na Mapie (PoI - jednorazowe dla pierwszego odkrywcy):\n"
         f"  * PoI 1 Opuszczony Oboz Inzynierow (30, 76 - odblokowywany w 10:00): 2x Tarany (Capped Ram) + 2x Petarda dla odkrywcy oraz +{poi1_res}W/+{poi1_res}G dla {human_tag}.\n"
         f"  * PoI 2 Zaginiona Karawana (124, 178): +{poi2_res}F/+{poi2_res}G dla {human_tag} i odkrycie obozu Q1 (154, 190).\n"
         f"  * PoI 3 Kamien Wedrowca i Zwiadowcy (50, 90): 2x Lekka Kawaleria (Light Cavalry) dla odkrywcy, +{poi3_res}S/+{poi3_res}G dla {human_tag} oraz odkrycie brodu rzecznego (122, 62).\n"
-        "- Stopniowanie Nagrod i Furii Settlementow (zburzenie obozu zawala jego budynki poboczne, wycofuje wojska z fal i wywoluje kontratak z odpowiedniego kierunku):\n"
+        "- Stopniowanie Nagrod i Furii Settlementow (zburzenie obozu zawala jego budynki poboczne, wycofuje wojska z fal i wywoluje kontratak z odpowiedniego kierunku; G2 wymaga Zamku + 2 kluczowych budynkow i <=3 obroncow w +-16; G3 wymaga wszystkich 3 Zamkow i <=3 obroncow w +-18, a Zamki boczne daja Centralnemu tarcze +250 HP/2s):\n"
         f"  * Grade 1 (G1 Polnocny, G1 Wschodni): Nagroda +{g1_res}F/+{g1_res}G, Furia +8 HP i +1 Atak wroga, odwet Cavalier + Pikeman.\n"
-        f"  * Grade 2 (G2 Akademia [usuwa tez Saperow], G2 Klasztor): Nagroda +{g2_res}F/+{g2_res}G, Furia +14 HP i +1 Atak wroga, odwet Cavalier + Halberdier.\n"
-        f"  * Grade 3 (G3 Cytadela Pln., G3 Cytadela Wsch. [usuwa tez Rajdy Handlowe]): Nagroda +{g3_res}F/+{g3_res}G, Furia +20 HP i +2 Atak wroga, odwet Zelazny Slon + Paladin + Halberdier.\n"
+        f"  * Grade 2 (G2 Akademia [usuwa tez Saperow], G2 Klasztor): Lokalna odsiecz antykawalerii (<75% HP / oslona). Nagroda +{g2_res}F/+{g2_res}G, Furia +14 HP i +1 Atak wroga, odwet Cavalier + Halberdier.\n"
+        f"  * Grade 3 (G3 Cytadela Pln., G3 Cytadela Wsch. [usuwa tez Rajdy Handlowe]): Tarcza Zamku + ciezka odsiecz (Slonie + Wielblady + Halabardnicy). Nagroda +{g3_res}F/+{g3_res}G, Furia +20 HP i +2 Atak wroga, odwet Zelazny Slon + Paladin + Halberdier.\n"
     )
 
     if hasattr(mm_msg, "instructions"):
@@ -803,12 +820,12 @@ BALANCE = {
     "human_start_houses": 2,
     "p2_start_houses": 6,
 
-    "final_boss_hp": 4500,
+    "final_boss_hp": 6500,
     "final_boss_regen_3s": 180,
     "final_boss_wait_sec": 60,
     "final_boss_atk": 45,
-    "final_boss_melee_armor": 8,
-    "final_boss_pierce_armor": 10,
+    "final_boss_melee_armor": 10,
+    "final_boss_pierce_armor": 12,
     "final_boss_speed": 0.85,
     "final_boss_fury_relief_hp": 42,
     "final_boss_fury_relief_atk": 4,
@@ -819,7 +836,7 @@ BALANCE = {
     "main_thrust_lead_sec": 83,
     "courier_delay_sec": 47,
     "courier_hp": 250,
-    "courier_speed": 1.05,
+    "courier_speed": 0.48,
     "courier_melee_armor": 2,
     "courier_pierce_armor": 4,
     "courier_timeout_sec": 190,
@@ -829,6 +846,11 @@ BALANCE = {
     "qm_autopilot_pct": 60,
     "gate_alert_interval_sec": 30,
     "gate_alert_cooldown_sec": 60,
+    "q3_relief_hp_threshold": 1950,
+    "g2_relief_hp_threshold": 3600,
+    "g3_relief_hp_threshold": 3840,
+    "g3_shield_heal": 250,
+    "g3_shield_warn_hp": 4750,
 }
 
 
@@ -984,7 +1006,7 @@ ENEMY_UNIT_REGISTRY: dict[int, EnemyUnitSpec] = {
     FINAL_BOSS_HERO_ID: EnemyUnitSpec(
         unit_id=FINAL_BOSS_HERO_ID,
         name="Wielki Chan Subotai",
-        base_hp=4500,
+        base_hp=6500,
         attack_class=None,
         scales_hp=False,
         receives_mage_shield=False,
@@ -1013,14 +1035,28 @@ MAIN_THRUST_BASKETS: dict[str, list[tuple[int, int]]] = {
         (UnitInfo.KNIGHT.ID, 6),
     ],
     "B2": [
-        (UnitInfo.HALBERDIER.ID, 14),
-        (UnitInfo.ARBALESTER.ID, 12),
-        (UnitInfo.CAVALIER.ID, 8),
+        (UnitInfo.HALBERDIER.ID, 19),
+        (UnitInfo.ARBALESTER.ID, 16),
+        (UnitInfo.CAVALIER.ID, 11),
     ],
     "B3": [
-        (UnitInfo.HALBERDIER.ID, 18),
-        (UnitInfo.ARBALESTER.ID, 14),
-        (UnitInfo.PALADIN.ID, 12),
+        (UnitInfo.HALBERDIER.ID, 25),
+        (UnitInfo.ARBALESTER.ID, 20),
+        (UnitInfo.PALADIN.ID, 17),
+    ],
+}
+
+
+KHAN_GUARD_COMPS: dict[str, list[tuple[int, int]]] = {
+    "early": [
+        (UnitInfo.HALBERDIER.ID, 8),
+        (UnitInfo.ARBALESTER.ID, 6),
+        (UnitInfo.CAVALIER.ID, 6),
+    ],
+    "late": [
+        (UnitInfo.HALBERDIER.ID, 12),
+        (UnitInfo.ARBALESTER.ID, 10),
+        (UnitInfo.PALADIN.ID, 10),
     ],
 }
 
@@ -1029,6 +1065,13 @@ COURIER_ROUTES: dict[int, list[tuple[int, int]]] = {
     1: [(88, 66), (112, 72), (122, 62), (132, 52), (148, 58)],
     2: [(118, 146), (118, 162), (138, 164), (160, 164), (166, 142)],
     3: [(54, 40), (74, 38), (84, 30), (105, 34), (116, 36)],
+}
+
+
+COURIER_ROUTE_SECTORS: dict[int, str] = {
+    1: "CENTRUM",
+    2: "WSCHÓD",
+    3: "PÓŁNOC",
 }
 
 

@@ -648,6 +648,17 @@ Zaktualizuj `horda.md` oraz teksty w `populate_ingame_scenario_descriptions()` (
 
 ---
 
+## Plan Wdrożeniowy v7.3.0 (Etap R19 — wnioski z powtórki 3P `01:07:20`) `[DONE / WDROŻONE]`
+
+- **Naprawa flar (`274`), dźwięków Wwise i banera gotowości Kwatermistrza `P2` (`horde_config.py`, `horde_waves.py`, `horde_quests.py`):** zmieniono `FLARE_UNIT_ID = OtherInfo.FLARE.ID (274)` i wydzielono `TEMP_MAP_REVEAL_ID = OtherInfo.SMALL_TEMP_MAP_REVEAL.ID (112)`; dodano `SOUND_TRIBUTE = "Play_Tribute"`, `SOUND_ALARM = "Play_Under_Attack"`, `SOUND_BOSS_HORN = "Play_Wonder_Started"`, obsługę `reveal: bool` w `send_highlight_chat()` oraz statyczny baner `06d_P2_QM_Ready_Banner` (`order=107`).
+- **Widoczny i łapalny Kurier Chana (`horde_config.py`, `horde_waves.py`):** zmniejszono prędkość `1304` z `1.05` na **`0.48`** (~130–170 s biegu, timeout `190 s`), dodano nazwy sektorów (`CENTRUM` / `WSCHÓD` / `PÓŁNOC`) i 3 pingi z `flara 274 + reveal 112` w `0s / 45s / 90s`.
+- **Stopniowane zamknięcie exploitu samobójczego snipe’a (`horde_config.py`, `horde_map.py`, `horde_waves.py`, `horde_quests.py`):** wielobudynkowe cele i czyszczenie strefy (`<=3` jedn. w `±16`/`±18`) dla `Q3`, `G2_Snipers`, `G2_Mages`, `G3_North`, `G3_East`; lokalna odsiecz antykawalerii (`06c_Relief_*`); tarcza Zamków bocznych `G3` (`+250 HP/2s` i warn `<4750 HP`); ciężka odsiecz `G3` ze Słoniami; `var_settlements_cleared == 6` w `07a`.
+- **Wzmocnienie balansu `3P`/`2P` i Gwardia Chana `W06–W14` (`horde_config.py`, `horde_waves.py`):** `3P` (`0.92`, `pop_cap=260`, `eco=1.10`, `boss_scale_floor=0.85`), `2P` (`0.68`, `eco=1.30`, `boss_scale_floor=0.70`), koszyki `B2=46` / `B3=62` oraz stała Gwardia Chana `setup_khan_guard_system` (`W06–W14`, wyłączana dopiero w `07a`).
+- **Wyraźny i wymagający Finał z Wielkim Chanem (`horde_config.py`, `horde_quests.py`):** Subotai `6500 HP` i `10/12` pancerza; rozdzielenie skrzydeł `07a2_Boss_Vanguard_Flanks_30s` (`30s`), alert `-15s` w `07a3_Boss_Warning_15s` (`45s`), `07b` (`60s`) z potrójną flarą `274` + `112` + `Play_Wonder_Started` oraz pętla `07b_Boss_Beacon_15s`.
+- **Weryfikacja (`test_horde_scenario.py` — `45/45` OK w `262.558s`, `ruff` — `All checks passed!`):** dodano `TestR19FlaresCourierAntiSnipeBalanceAndBoss` pokrywające wszystkie 3 warianty (`4P`, `3P`, `2P`).
+
+---
+
 ## Backlog Wariantów 2P/3P — Wykorzystanie Wolnych Slotów Graczy [PROPOZYCJA]
 
 1. **Przekupny Klan Najemników (`3P` / `2P`):**

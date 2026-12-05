@@ -1,30 +1,34 @@
-# SCENARIO DOSSIER — Kroniki Rubieży: Horda i Ekspedycje (v7.2.1)
+# SCENARIO DOSSIER — Kroniki Rubieży: Horda i Ekspedycje (v7.3.0)
 
 - **Pliki wynikowe (warianty `4P`, `3P`, `2P`):**
-  - `4P` (`Kroniki_Rubiezy_Horda_Coop.aoe2scenario`): **`268 041` B**, **`1235` triggerów**, **`7` zmiennych**, **`5350` obiektów startowych** (`P0=5142, P1=37, P2=18, P3=26, P4=39, P5=13, P6=12, P7=10, P8=53`), `09_Diff_*` ID `595..602`.
-  - `3P` (`Kroniki_Rubiezy_Horda_Coop_3P.aoe2scenario`): **`238 809` B**, **`1227` triggerów**, **`7` zmiennych**, **`5225` obiektów startowych** (`P0=5029, P1=38, P2=41, P3=27, P4=2, P5=13, P6=12, P7=10, P8=53`), `09_Diff_*` ID `585..592`.
-  - `2P` (`Kroniki_Rubiezy_Horda_Coop_2P.aoe2scenario`): **`214 053` B**, **`1218` triggerów**, **`7` zmiennych**, **`5057` obiektów startowych** (`P0=4871, P1=39, P2=42, P3=15, P4=2, P5=13, P6=12, P7=10, P8=53`), `09_Diff_*` ID `575..582`.
+  - `4P` (`Kroniki_Rubiezy_Horda_Coop.aoe2scenario`): **`282 412` B**, **`1284` triggerów**, **`8` zmiennych**, **`5350` obiektów startowych** (`P0=5142, P1=37, P2=18, P3=26, P4=39, P5=13, P6=12, P7=10, P8=53`), `09_Diff_*` ID `595..602`.
+  - `3P` (`Kroniki_Rubiezy_Horda_Coop_3P.aoe2scenario`): **`262 955` B**, **`1276` triggerów**, **`8` zmiennych**, **`5225` obiektów startowych** (`P0=5029, P1=38, P2=41, P3=27, P4=2, P5=13, P6=12, P7=10, P8=53`), `09_Diff_*` ID `585..592`.
+  - `2P` (`Kroniki_Rubiezy_Horda_Coop_2P.aoe2scenario`): **`230 601` B**, **`1267` triggerów**, **`8` zmiennych**, **`5057` obiektów startowych** (`P0=4871, P1=39, P2=42, P3=15, P4=2, P5=13, P6=12, P7=10, P8=53`), `09_Diff_*` ID `575..582`.
   - **Rozmiar mapy:** `200×200` (Olbrzymia) | **Horyzont rozgrywki:** 60–95 min *(Uwaga operacyjna: zapisywanie plików `.aoe2scenario` do `OUTPUT_SCENARIOS` podczas uruchamiania `test_horde_scenario.py` jest celowym mechanizmem auto-deployu do lokalnego katalogu gry autora)*
 - **Struktura drużyn (`4P / 3P / 2P`, `active_players=8`):**
-  - `4P`: `P1–P4` Ludzie (`human=True`, `lock_civ=False`, `allied_victory=True`) vs `P5–P8` AI (`human=False`, `lock_civ=True`, `allied_victory=True`, zasoby startowe `0/0/0/0`).
-  - `3P`: `P1–P3` Ludzie (`+1` chłop = `7`, startowy `+25` Pop Cap -> maks. `275`, `P2` TC `(76, 166)` + Brama Wschodnia + Q1) + `P4` Pasywny Sojusznik AI (`NoneAi`, `Byzantines`, `CASTLE_AGE`, Cytadela `(54, 146)` + Market `(46, 148)`, Straż Cytadeli `<=12` w `06f_*`; rola: właściciel Cytadeli, Mur/Wieże `Q1` należą do `P2`) vs `P5–P8` AI (`horde_scale=0.78`, `eco_reward_mult=1.25`, `q2_shield_heal=300`, `boss_regen_per_3s=135`).
-  - `2P`: `P1–P2` Ludzie (`+2` chłopi = `8`, startowy `+75` Pop Cap -> maks. `325`, `P2` TC `(76, 166)` + Brama Wschodnia + Q1) + `P3` Pasywny Sojusznik AI (`NoneAi`, `Britons`, `CASTLE_AGE`, Brama Północna + wzmocniony Zamek `(48, 110)` + 2 Wieże, garnizon `<=14`) + `P4` Pasywny Sojusznik AI (`NoneAi`, `Byzantines`, `CASTLE_AGE`, Cytadela + Market, Straż Cytadeli `<=10`) vs `P5–P8` AI (`horde_scale=0.58`, `eco_reward_mult=1.50`, `q2_shield_heal=220`, `boss_regen_per_3s=100`).
+  - `4P`: `P1–P4` Ludzie (`human=True`, `lock_civ=False`, `allied_victory=True`) vs `P5–P8` AI (`human=False`, `lock_civ=True`, `allied_victory=True`, zasoby startowe `0/0/0/0`, `horde_scale=1.00`, `boss_scale_floor=1.00`).
+  - `3P`: `P1–P3` Ludzie (`+1` chłop = `7`, startowy `+10` Pop Cap -> maks. `260`, `P2` TC `(76, 166)` + Brama Wschodnia + Q1) + `P4` Pasywny Sojusznik AI (`NoneAi`, `Byzantines`, `CASTLE_AGE`, Cytadela `(54, 146)` + Market `(46, 148)`, Straż Cytadeli `<=12` w `06f_*`; rola: właściciel Cytadeli, Mur/Wieże `Q1` należą do `P2`) vs `P5–P8` AI (`horde_scale=0.92`, `boss_scale_floor=0.85`, `eco_reward_mult=1.10`, `q2_shield_heal=300`, `boss_regen_per_3s=135`).
+  - `2P`: `P1–P2` Ludzie (`+2` chłopi = `8`, startowy `+75` Pop Cap -> maks. `325`, `P2` TC `(76, 166)` + Brama Wschodnia + Q1) + `P3` Pasywny Sojusznik AI (`NoneAi`, `Britons`, `CASTLE_AGE`, Brama Północna + wzmocniony Zamek `(48, 110)` + 2 Wieże, garnizon `<=14`) + `P4` Pasywny Sojusznik AI (`NoneAi`, `Byzantines`, `CASTLE_AGE`, Cytadela + Market, Straż Cytadeli `<=10`) vs `P5–P8` AI (`horde_scale=0.68`, `boss_scale_floor=0.70`, `eco_reward_mult=1.30`, `q2_shield_heal=220`, `boss_regen_per_3s=100`).
 - **Wymagane ustawienia lobby:**
   - Tryb: `Custom Scenario` | AI Difficulty: **`Extreme`** (wymagane dla poprawnego wyboru celów przez jednostki AI po skryptowym rozkazie)
   - Widoczność: `Normal` | Limit populacji: `200` (dynamicznie rośnie do `230` po Q1 i `250` po Q3) | Zasoby/Wiek startowy: `Standard`
   - `Lock Teams = Off` (wymagane dla `01_Init_Diplomacy_And_Cartography`), `Lock Speed = On`, `All Techs = Off`, `Allow Cheats = Off`
-- **Warunek zwycięstwa (Czterofazowy Boss Fight `07a -> 07b -> 07c -> 07d` + Tarcza Gwardii Słoni):**
-  - **`07a_Reset_Mage_Shield_If_Active` (`enabled=True`) -> `07a_All_Settlements_Destroyed_Boss_Warning` (`enabled=True`):** po zburzeniu wszystkich 6 głównych budynków Settlementów (`G1_North`, `G1_East`, `G2_Snipers`, `G2_Mages`, `G3_North`, `G3_East`) `07a_Reset_Mage_Shield_If_Active` (utworzony przed `07a`) zdejmuje aktywną tarczę `+8/+8` z `P7` jeśli `02d` było aktywne, po czym `07a` dezaktywuje `07a_Reset_Mage_Shield_If_Active`, wszystkie 4 triggery aury Imama (`02a–02d`), eskalację (`04a–04g`), wszystkie triggery Trybu Endless oraz wszystkie triggery Zegara Fal (`00_Wave_Timer_UI_*` / `Tick_*`), obniża statystyki `P8` o połowę Furii Settlementów (**`-42 HP, -4 Ataku`** dla skalujących jednostek), aktywuje nagłówek `00_Wave_Timer_Boss_Banner`, czyści `kill_object` (`ObjectType.BUILDING`) budynki `P1–P4` na polanie `(110..124, 108..128)`, stawia `MAP_REVEALER` dla `P1–P4` na `(104, 114)` i `(116, 114)`, odtwarza dźwięk i flarę `(116, 114)`, ogłasza 60-sekundowe ostrzeżenie na odwrót armii i aktywuje `07b`
-  - **`07b_Spawn_Final_Boss_Wave` (`enabled=False`):** po upływie `timer=60s` spawnuje szturm na **3 bramy**: przed Bramą Centralną `(116, 114) -> (54, 146)` armię `P8` (`1x Wielki Chan Subotai [698]`, `6x Iron Elephant`, `16x Paladin`, `4x Siege Ram`) oraz `(118, 122) -> (54, 146)` `2x Imam` `P7`, na Bramę Północną `(68, 60) -> (48, 136)` `P8` (`10x Paladin`, `10x Heavy Cav Archer`, `2x Siege Ram`) i na Bramę Wschodnią `(116, 162) -> (68, 152)` `P8` (`10x Paladin`, `10x Heavy Cav Archer`, `2x Siege Ram`), puszcza flarę `(116, 114)` i aktywuje `07c`, `07b_Boss_Elephant_Guard_Heal` oraz `07b_Boss_Elephants_Slain_Disable_Heal`
+- **Warunek zwycięstwa (Wielofazowy Boss Fight `07a -> 07a2 (30s) -> 07a3 (45s) -> 07b (60s) + Beacon 15s -> 07c -> 07d` + Tarcza Gwardii Słoni):**
+  - **`07a_Reset_Mage_Shield_If_Active` (`enabled=True`) -> `07a_All_Settlements_Destroyed_Boss_Warning` (`enabled=True`):** po zburzeniu wszystkich 6 Twierdz (`var_settlements_cleared == 6`) `07a_Reset_Mage_Shield_If_Active` (utworzony przed `07a`) zdejmuje aktywną tarczę `+8/+8` z `P7` jeśli `02d` było aktywne, po czym `07a` dezaktywuje `07a_Reset_Mage_Shield_If_Active`, wszystkie 4 triggery aury Imama (`02a–02d`), eskalację (`04a–04g`), wszystkie triggery Trybu Endless, **Gwardię Chana (`W06–W14`)** oraz wszystkie triggery Zegara Fal (`00_Wave_Timer_UI_*` / `Tick_*`), obniża statystyki `P8` o połowę Furii Settlementów (**`-42 HP, -4 Ataku`** dla skalujących jednostek), aktywuje nagłówek `00_Wave_Timer_Boss_Banner`, czyści `kill_object` (`ObjectType.BUILDING`) budynki `P1–P4` na polanie `(110..124, 108..128)`, stawia `MAP_REVEALER` dla `P1–P4` na `(104, 114)` i `(116, 114)`, odtwarza dźwięk **`Play_Wonder_Started`**, puszcza flarę `274` `(116, 114)`, ogłasza 60-sekundowe ostrzeżenie i aktywuje `07a2`, `07a3`, `07b`.
+  - **`07a2_Boss_Vanguard_Flanks_30s` (`enabled=False, timer=30`):** w 30. sekundzie po `07a` spawnuje oba skrzydła dywersyjne (skalowane `boss_scale = max(horde_scale, boss_scale_floor)`): Bramę Północną `(68, 60) -> (48, 136)` oraz Wschodnią `(116, 162) -> (68, 152)` (po `10x Paladin`, `10x Heavy Cav Archer`, `2x Siege Ram` `P8`), puszcza flary `274` i dźwięk `Play_Under_Attack`.
+  - **`07a3_Boss_Warning_15s` (`enabled=False, timer=45`):** w 45. sekundzie po `07a` wysyła ostrzeżenie `-15 s` + flarę `274` + `reveal=True` (`112`) na `(116, 114)`.
+  - **`07b_Spawn_Final_Boss_Wave` (`enabled=False, timer=60`):** spawnuje przed Bramą Centralną `(116, 114) -> (54, 146)` armię `P8` (`1x Wielki Chan Subotai [698]`, oraz skalowane `boss_scale`: `6x Iron Elephant`, `16x Paladin`, `4x Siege Ram`) + `(118, 122) -> (54, 146)` `2x Imam` `P7`, odtwarza dźwięk `Play_Wonder_Started`, puszcza **potrójną flarę `274`** i odsłaniacz `112` na `(116, 114)`, i aktywuje `07c`, `07b_Boss_Beacon_15s`, `07b_Boss_Elephant_Guard_Heal` oraz `07b_Boss_Elephants_Slain_Disable_Heal`.
+  - **`07b_Boss_Beacon_15s` (`enabled=False, looping=True, timer=15`):** co `15 s` dopóki Subotai (`698`) żyje, puszcza flarę `274` na `(116, 114)` (wyłączany w `07d`).
   - **`07b_Boss_Elephant_Guard_Heal` (`enabled=False, looping=True`) / `07b_Boss_Elephants_Slain_Disable_Heal` (`enabled=False, looping=False`):** co `3s` leczy `FINAL_BOSS_HERO_ID` (`P8`) o **`+180 HP`**, dopóki w strefie bitwy **`(15, 85, 140, 185)`** żyje `≥1` `ELITE_BATTLE_ELEPHANT_ID` (`P8`); po wybiciu Żelaznych Słoni ze strefy `(15, 85, 140, 185)` (`timer=10` + `inverted=True`) wyłącza regenerację i ogłasza to na czacie z flarą `(104, 114)`
   - **`07c_Confirm_Boss_Spawned` (`enabled=False`):** warunek `objects_in_area` (`0..199`, `P8`, `FINAL_BOSS_HERO_ID`, `ObjectState.ALIVE`, `quantity=1`, bez inwersji) potwierdza fizyczną obecność żywego Chana na mapie i aktywuje `07d`
-  - **`07d_Victory_Final_Boss_Defeated` (`enabled=False`, `order=99`):** po upływie `5s` od potwierdzenia i braku żywego `FINAL_BOSS_HERO_ID` (`P8`, `ObjectState.ALIVE`, `inverted=1`) na całej mapie `0..199` wyłącza pętlę leczenia gwardii, `07b_Boss_Elephants_Slain_Disable_Heal`, `00_Wave_Timer_Boss_Banner` i ogłasza `declare_victory` dla `P1–P4`
+  - **`07d_Victory_Final_Boss_Defeated` (`enabled=False`, `order=99`):** po upływie `5s` od potwierdzenia i braku żywego `FINAL_BOSS_HERO_ID` (`P8`, `ObjectState.ALIVE`, `inverted=1`) na całej mapie `0..199` wyłącza `07b_Boss_Beacon_15s`, pętlę leczenia gwardii, `07b_Boss_Elephants_Slain_Disable_Heal`, `00_Wave_Timer_Boss_Banner` i ogłasza `declare_victory` dla `P1–P4`
 - **Warunek porażki (`08_Defeat_Citadel_Lost`) i Ostatnia Reduta (`08a_Last_Stand_Citadel_40pct`):** zniszczenie Cytadeli Sojuszu `citadel_owner` (`P2` w `4P`, `P4` w `3P`/`2P`; `Feitoria` na `(54, 146)`, jawne `Operation.SET 6000 HP`) -> `declare_victory` dla `P5–P8`. Gdy HP Feitorii spadnie `< 2400` i `> 0`, jednorazowo odpala `08a_Last_Stand_Citadel_40pct`: alarm + flara `(54, 146)`, naprawa `+1000 HP` oraz odsiecz `6x Halberdier + 6x Arbalester` na `(50..55, 151..152)` dla `citadel_owner`.
 - **Interfejs panelu Celów (`Objectives`):**
   - `order=210..207`: **Skrót zasad `TL;DR` w oknie `Objectives`** (`00_TLDR_Modal_1_Cel` [`header=1, order=210`], `00_TLDR_Modal_2_Role` [`209`], `00_TLDR_Modal_3_Wyprawy` [`208`], `00_TLDR_Modal_4_Wrogowie` [`207`]) — `display_as_objective=1, display_on_screen=0, timer=999999` (widoczne po kliknięciu zakładki `Objectives`, bez zaśmiecania stałego HUD-u podczas rozgrywki; to samo `TL;DR` umieszczone też na początku zakładki `Hints`)
   - `order=110`: Zegar Fali (`00_Wave_Timer_UI_000..204`) — statyczne banery (`timer=999999`) przełączane co `30s` od `0:00` do `102:00` (`6120s`) oraz `00_Wave_Timer_Boss_Banner` aktywowany w `07a`; alerty na czacie na `-60s` przed każdą z Fal 1–14 i startem Endless (`102:00`) oraz dodatkowy alert `-30s` przed Falą 1 (`8:00`)
   - `order=109`: Poziom Trudności (`State_Diff_Lvl_M2..P2`, lokalizacja `(4,138)`) aktualizowany na żywo przez Sanktuarium Balansu
   - `order=108`: Baner Wywiadu Głównego Uderzenia (`03_MT_Banner_{North,Center,East}`) aktywowany `-83s` przed falami `F5–F14` i gaszony po spawnie fali (lub po przechwyceniu Kuriera Chana)
+  - `order=107`: Baner Gotowości Kwatermistrza `P2` (`06d_P2_QM_Ready_Banner`) — `display_as_objective=1, display_on_screen=1`, aktywowany w `10:00` i po cooldownie `240s`, gaszony po ręcznym wyborze flagi lub Autopilota `107s`
   - `order=100..96`: Nagłówek Questów (`100`) i 4 Questy (`Q1=99`, `Q2=98`, `Q3=97`, `Q4=96` z etapami `Stage1 -> Stage2`)
   - `order=99` *(aktywowany w `07c`)*: Finałowy cel zgładzenia Wielkiego Chana Subotaia (`07d_Victory_Final_Boss_Defeated`)
   - `order=90..84`: Nagłówek Settlementów (`90`) i 6 Settlementów (`G1_N=89`, `G1_E=88`, `G2_S=87`, `G2_M=86`, `G3_N=85`, `G3_E=84`)
@@ -100,7 +104,7 @@
 - **P7 (Szary — Saraceni, `lock_civ=True`):** kontroluje `G2_Mages`, `Q4`, Arcymagów i Szakale.
 - **P8 (Pomarańczowy — Persowie, `lock_civ=True`):** kontroluje `G3_North`, `G3_East`, `Q3`, `Trade_Line_Attack`, wszystkie kontrataki Settlementów oraz Finałowego Bossa **Wielkiego Chana Subotaia (`698`)**.
 - **`01_Init` (`0:00`):** dla `P5–P8` bada `Feudal Age (101)`, `Castle Age (102)`, `Imperial Age (103)`; dla `P8` dodatkowo `TECH_FAITH (45)`; dla `P1–P4` dodaje **`+600 HP`** do `FORTIFIED_PALISADE_ID (119)` oraz wszystkich bram palisadowych (`789, 792, 793, 797, 801`).
-- **`01b` (`0:03`):** zeruje `ATTR_MAXIMUM_RANGE=0` i `ATTR_WORK_RATE=0` dla `IMAM (842)`, `MISSIONARY`, `MONK` dla `P5–P8` (brak konwersji przez AI), aplikuje statystyki 6 archetypów oraz Bossa (`FINAL_BOSS_HERO_ID = 698` `P8`: `4500 HP`, `Hero=1`, pancerz `8/10`, atak `cl=3: 45`, prędkość `0.85`).
+- **`01b` (`0:03`):** zeruje `ATTR_MAXIMUM_RANGE=0` i `ATTR_WORK_RATE=0` dla `IMAM (842)`, `MISSIONARY`, `MONK` dla `P5–P8` (brak konwersji przez AI), aplikuje statystyki 6 archetypów, Kuriera (`COURIER_UNIT_ID = 1304` `P8`: `250 HP`, `2/4` armor, `Hero=1`, prędkość **`0.48`**) oraz Bossa (`FINAL_BOSS_HERO_ID = 698` `P8`: **`6500 HP`**, `Hero=1`, pancerz **`10/12`**, atak `cl=3: 45`, prędkość `0.85`).
 - **`01d` (`8:53` / `533s`, `+23s` poza Falą 1):** bada dla `P5–P8`: `Forging (67)`, `Scale Mail (74)`, `Scale Barding (81)`, `Fletching (199)`, `Bloodlines (435)`; następnie odejmuje `-20 HP` dla `HUSSAR_ID` i `ELITE_BATTLE_ELEPHANT_ID` (neutralizacja Bloodlines) i wywołuje `enforce_specialized_unit_caps`.
 - **`01e` (`18:23` / `1103s`, `+23s` poza Falą 3):** bada dla `P5–P8`: `Iron Casting (68)`, `Chain Mail (76)`, `Squires (215)`, `Chain Barding (82)`, `Bodkin Arrow (200)`, `Ballistics (93)`, `Husbandry (39)`, **`TECH_FAITH (45)`** + `enforce_specialized_unit_caps`.
 - **`01f` (`34:53` / `2093s`, `+23s` poza Falą 6):** bada dla `P5–P8`: `Blast Furnace (75)`, `Plate Mail (77)`, `Plate Barding (80)`, `Bracer (201)`, `Chemistry (47)`, `Siege Engineers (377)` + `enforce_specialized_unit_caps`.
@@ -252,7 +256,7 @@
 | `548` | Siege Ram | `270` | **Nie** | `0` | **None** | Tak | **Tak** |
 | `330` | Heavy Camel Rider | `140` | Tak | `21` | `4` (Melee) | Tak | Nie |
 | `556` | Elite Mameluke | `100` | Tak | `15` | `4` (Melee) | Tak | Nie |
-| `698` | Wielki Chan Subotai (Boss) | `4500` | **Nie** | `0` | **None** | **Nie** | **Tak** |
+| `698` | Wielki Chan Subotai (Boss) | **`6500`** | **Nie** | `0` | **None** | **Nie** | **Tak** |
 | `1304` | Kurier Chana (`RELIC_CART`) | `250` | **Nie** | `0` | **None** | **Nie** | **Nie** |
 
 *(Wzór całkowitoliczbowy: `hp_delta_down = max(2, (base_hp * 15 + 50) // 100)`; gwarantuje zerowy dryf HP przy wielokrotnych zmianach poziomu trudności).*
@@ -287,10 +291,10 @@
 - **Nagroda dla graczy (`P1–P4`) w Etapie 2 (`06_Quest2_Sniper_Cliff_Buff`):** `collapse_camp_buildings` (`P6, ±14`); darmowe technologie: `Ballistics (93)`, `Chemistry (47)`, `Siege Engineers (377)`, `Thumb Ring (437)`, `PLAYER_RANGED_UNITS` (`+2` Range/Search, `+4` Atak `cl=3`), `PLAYER_MOUNTED_RANGED_UNITS` (`×1.12` prędkości), `PLAYER_CAVALRY_UNITS` (`×1.12` prędkości, `+4` Atak `cl=4`), **`2x Bombard Cannon` na `(27, 36)` i `(29, 36)` (odbiorca: `P3` w `4P`/`3P`, `P1` w `2P`)** oraz **`MAP_REVEALER` (`P1–P4`) na `G2_Snipers (68, 34)`**
 - **Adaptacja Hordy:** **`+8 HP, +1 Atak`**
 
-#### `Q3 - Skarbiec` `(142, 118)` | Właściciel: `P8`
-- **Teren i zabudowa:** plateau `flat_radius=10, height=2`, strefa bez drzew `r=11`, `ROAD` `r=10`; `Krepost` (`4×4`, cel główny) na `(142, 118)` + `4x Keep` (`±5, ±5`) + 2 linie `Fortified Wall` (`x=135..149` na `y=110` i `y=126`)
+#### `Q3 - Skarbiec` `(142, 118)` | Właściciel: `P8` (Anty-Snipe)
+- **Teren i zabudowa:** plateau `flat_radius=10, height=2`, strefa bez drzew `r=11`, `ROAD` `r=10`; `Krepost` (`4×4`) na `(142, 118)` + `2×` kluczowe `Keep` na `(137, 113)` i `(137, 123)` (`q3_key_keeps`, **wszystkie 3 budynki wymagane**) + `2× Keep` `(147, 113)/(147, 123)` + 2 linie `Fortified Wall` (`x=135..149` na `y=110` i `y=126`); zaliczenie wymaga też `<= 3` żywych jednostek wojskowych `P8` w `±16`; lokalna odsiecz `< 1950 HP` Krepostu lub upadku Keep (`8× Halberdier + 6× Heavy Camel Rider`, skal. `horde_scale`)
 - **Garnizon (`±20`):** `18x Halberdier`, `2x Elite Battle Elephant`, `14x Arbalester`
-- **Nagroda dla graczy (`P1–P4`):** `collapse_camp_buildings` (`P8, ±14`); `+20` Bonus Pop Cap (`250 pop`), jednorazowo `+600 Gold, +300 Stone` oraz stały pasywny dochód co `60s` (`06b_Quest3_Passive_Resource_Trickle`): **`+100 Food, +100 Wood, +90 Gold, +20 Stone`** dla każdego gracza `P1–P4` (`310/min` na gracza = `1240/min` dla drużyny)
+- **Nagroda dla graczy (`P1–P4`):** `collapse_camp_buildings` (`P8, ±14`); `+20` Bonus Pop Cap (`250 pop` w `4P` / `260` w `3P` / `325` w `2P`), jednorazowo `+600 Gold, +300 Stone` oraz stały pasywny dochód co `60s` (`06b_Quest3_Passive_Resource_Trickle`): **`+100 Food, +100 Wood, +90 Gold, +20 Stone`** dla każdego gracza `P1–P4` (`× eco_reward_mult`)
 - **Adaptacja Hordy:** **`+10 HP, +1 Atak`**
 
 #### `Q4 - Krwawy Ołtarz` `(105, 20)` | Właściciel: `P7` (Dwuetapowy)
@@ -302,9 +306,9 @@
 
 ### 3. Sześć Settlementów Hordy (`G1–G3`) i Gradacja Furii (`05_Settlement_Destroyed_*`)
 
-- **Efekty wspólne po zburzeniu każdego Settlementu:**
-  - `collapse_camp_buildings` (`±14` wokół `(cx, cy)`), wyłączenie wszystkich triggerów falowych obozu (`03_W*_<camp>_*` i `03_Endless_*_<camp>`) oraz wyłączenie garnizonu i smyczy (`t_spawn`, `t_leash`, `t_detect`)
-  - Jednorazowa nagroda `Food`+`Gold` dla każdego `P1–P4`, Furia Hordy (globalny buff przez `ENEMY_UNIT_REGISTRY`), natychmiastowy kontratak spawnowany jako **`PlayerId.EIGHT`** oraz flara na `(cx, cy)`
+- **Efekty wspólne po zburzeniu każdego Settlementu (`G1`: 1 budynek; `G2`: 3 budynki + `<=3` jedn. w `±16` + odsiecz `<3600 HP`; `G3`: 3× Castle + tarcza `+250 HP/2s` + `<=3` jedn. w `±18` + odsiecz `<3840 HP` / 1. flank):**
+  - `collapse_camp_buildings` (`±14` dla `G1–G2`, `±16` dla `G3`), `var_settlements_cleared += 1` (`07a` wymaga `== 6`), wyłączenie triggerów falowych obozu (`03_W*_<camp>_*` i `03_Endless_*_<camp>`) oraz garnizonu i smyczy (`t_spawn`, `t_leash`, `t_detect`); **Gwardia Chana (`W06–W14`)** nie jest wyłączana przez pojedyncze Settlementy!
+  - Jednorazowa nagroda `Food`+`Gold` dla każdego `P1–P4`, Furia Hordy (globalny buff przez `ENEMY_UNIT_REGISTRY`), natychmiastowy kontratak spawnowany jako **`PlayerId.EIGHT`** oraz flara `274` na `(cx, cy)`
 
 | Stopień (Grade) | Obozy | Nagroda (`P1–P4`) | Furia Hordy | Kontratak (`P8`) |
 | :--- | :--- | :--- | :--- | :--- |
@@ -322,23 +326,23 @@
 - **Garnizon (`±20`):** `12x Huskarl`, `10x Pikeman`, `3x Flaming Camel`
 - **Po zburzeniu:** `+700F/+700G`, Furia `+8 HP / +1 Atk`, kontratak `8x Cav, 10x Pike` z `(117, 178)->(68, 162)`, wycofuje fale `G1_East` (Huskarle, Płonące Wielbłądy)
 
-#### `G2 - Akademia` `(68, 34)` | Grade 2 | Właściciel: `P6`
-- **Teren i zabudowa:** plateau `flat_radius=13, height=2`, bez drzew `r=14`; cel główny `Castle` `(68, 34)` + `Archery Range` `(61, 29)` + `Monastery` `(75, 29)` + `4x Guard Tower` `(59, 25), (73, 25), (59, 43), (77, 43)`
+#### `G2 - Akademia` `(68, 34)` | Grade 2 | Właściciel: `P6` (Anty-Snipe)
+- **Teren i zabudowa:** plateau `flat_radius=13, height=2`, bez drzew `r=14`; **3 wymagane cele:** `Castle` `(68, 34)` + `Archery Range` `(61, 29)` + `Monastery` `(75, 29)` + `4x Guard Tower` `(59, 25), (73, 25), (59, 43), (77, 43)`; wymagane oczyszczenie `±16` (`<=3` jedn. `P6`); lokalna odsiecz `<3600 HP` lub upadek osłony (`8x Halb + 6x H.Camel`)
 - **Garnizon (`±20`):** `7x Elite Janissary`, `2x Siege Onager`, `16x Halberdier`
 - **Po zburzeniu:** `+1000F/+1000G`, Furia `+14 HP / +1 Atk`, kontratak `10x Cav, 12x Halb` z `(48, 86)->(48, 138)`, wycofuje fale `G2_Snipers` (Snajperzy, Moździerze) oraz **wszystkie wyłomy Saperów** (F9, F12, Endless)
 
-#### `G2 - Klasztor` `(148, 72)` | Grade 2 | Właściciel: `P7`
-- **Teren i zabudowa:** plateau `flat_radius=13, height=2`, bez drzew `r=14`; cel główny `Castle` `(148, 72)` + `Archery Range` `(141, 67)` + `Monastery` `(155, 67)` + `4x Guard Tower` `(139, 63), (153, 63), (139, 81), (157, 81)`
+#### `G2 - Klasztor` `(148, 72)` | Grade 2 | Właściciel: `P7` (Anty-Snipe)
+- **Teren i zabudowa:** plateau `flat_radius=13, height=2`, bez drzew `r=14`; **3 wymagane cele:** `Castle` `(148, 72)` + `Archery Range` `(141, 67)` + `Monastery` `(155, 67)` + `4x Guard Tower` `(139, 63), (153, 63), (139, 81), (157, 81)`; wymagane oczyszczenie `±16` (`<=3` jedn. `P7`); lokalna odsiecz `<3600 HP` lub upadek osłony (`8x Halb + 6x H.Camel`)
 - **Garnizon (`±20`):** `14x Cavalier`, `8x Szakal (Hussar)`, `1x Arcymag (Imam)`
 - **Po zburzeniu:** `+1000F/+1000G`, Furia `+14 HP / +1 Atk`, kontratak `10x Cav, 12x Halb` z `(116, 114)->(54, 146)`, wycofuje fale `G2_Mages` (Arcymagowie, Szakale)
 
-#### `G3 - Cytadela Północna` `(142, 24)` | Grade 3 | Właściciel: `P8`
-- **Teren i zabudowa:** plateau `flat_radius=17, height=4`, bez drzew `r=18`; cel główny `Castle` `(142, 24)` + `2x Castle` `(133, 32), (151, 16)` + `Stable` `(135, 17)` + `Siege Workshop` `(149, 31)` + `4x Keep` `(130, 12), (154, 12), (130, 36), (154, 36)`
+#### `G3 - Cytadela Północna` `(142, 24)` | Grade 3 | Właściciel: `P8` (Anty-Snipe)
+- **Teren i zabudowa:** plateau `flat_radius=17, height=4`, bez drzew `r=18`; **wszystkie 3× `Castle` wymagane:** centralny `(142, 24)` + boczne `(133, 32), (151, 16)` (*Tarcza `+250 HP/2s`*, ostrzeżenie `<4750 HP`) + `Stable` `(135, 17)` + `Siege Workshop` `(149, 31)` + `4x Keep`; oczyszczenie `±18` (`<=3` jedn. `P8`); ciężka odsiecz `<3840 HP` lub upadek 1. bocznego Zamku (`10x Halb + 8x H.Camel + 2x Iron Ele`)
 - **Garnizon (`±20`):** `3x Iron Elephant`, `20x Halberdier`, `12x Paladin`
 - **Po zburzeniu:** `+1500F/+1500G`, Furia `+20 HP / +2 Atk`, kontratak `1x Iron Elephant, 12x Pal, 14x Halb` z `(116, 114)->(54, 146)`, wycofuje fale `G3_North` (Słonie-Tanki Płn.)
 
-#### `G3 - Cytadela Wschodnia` `(176, 56)` | Grade 3 | Właściciel: `P8`
-- **Teren i zabudowa:** plateau `flat_radius=17, height=4`, bez drzew `r=18`; cel główny `Castle` `(176, 56)` + `2x Castle` `(167, 64), (185, 48)` + `Stable` `(169, 49)` + `Siege Workshop` `(183, 63)` + `4x Keep` `(164, 44), (188, 44), (164, 68), (188, 68)`
+#### `G3 - Cytadela Wschodnia` `(176, 56)` | Grade 3 | Właściciel: `P8` (Anty-Snipe)
+- **Teren i zabudowa:** plateau `flat_radius=17, height=4`, bez drzew `r=18`; **wszystkie 3× `Castle` wymagane:** centralny `(176, 56)` + boczne `(167, 64), (185, 48)` (*Tarcza `+250 HP/2s`*, ostrzeżenie `<4750 HP`) + `Stable` `(169, 49)` + `Siege Workshop` `(183, 63)` + `4x Keep`; oczyszczenie `±18` (`<=3` jedn. `P8`); ciężka odsiecz `<3840 HP` lub upadek 1. bocznego Zamku (`10x Halb + 8x H.Camel + 2x Iron Ele`)
 - **Garnizon (`±20`):** `3x Iron Elephant`, `20x Arbalester`, `2x Siege Onager`
 - **Po zburzeniu:** `+1500F/+1500G`, Furia `+20 HP / +2 Atk`, kontratak `1x Iron Elephant, 12x Pal, 14x Halb` z `(117, 178)->(68, 162)`, wycofuje fale `G3_East` (Słonie Wsch.) oraz **Rajdy Handlowe** (F8, F10, F13, F14, Endless)
 
@@ -363,15 +367,15 @@ Wnioski zebrane bezpośrednio z analizy powtórek `.aoe2record` z pierwszego pe�
 
 ---
 
-## G. Pakiet „Wywiad, Front i Odciążenie” (`v7.2.1` / Etap R18 — `4P / 3P / 2P`)
+## G. Pakiety R18 („Wywiad, Front i Odciążenie”, `v7.2.1`) i R19 (`v7.3.0`, `4P / 3P / 2P`)
 
-- **Zmienne scenariusza (`7` szt.):** `var_main_thrust`, `var_thrust_cancelled`, `var_courier_route`, `var_gate_tmp`, `var_gate_north`, `var_gate_center`, `var_gate_east`.
-- **Główne Uderzenie (`setup_main_thrust_system`):**
+- **Zmienne scenariusza (`8` szt.):** `var_main_thrust`, `var_thrust_cancelled`, `var_courier_route`, `var_gate_tmp`, `var_gate_north`, `var_gate_center`, `var_gate_east`, `var_settlements_cleared`.
+- **Naprawa systemu flar i dźwięków (`v7.3.0`):** `FLARE_UNIT_ID = 274` (`OtherInfo.FLARE.ID`) zastąpił błędne `112` (`SMALL_TEMP_MAP_REVEAL`, wydzielone jako `TEMP_MAP_REVEAL_ID = 112`). `send_highlight_chat()` wspiera `reveal: bool = False` (opcjonalny odsłaniacz `112`) i `sound_name: str | None = None` (`SOUND_TRIBUTE = "Play_Tribute"`, `SOUND_ALARM = "Play_Under_Attack"`, `SOUND_BOSS_HORN = "Play_Wonder_Started"`).
+- **Główne Uderzenie (`setup_main_thrust_system`) i Gwardia Chana (`setup_khan_guard_system`):**
   - Zegary losowania `03_MT_W{05..14}_Roll_Clock` (`w_sec - 83`) wyzwalają 1-tickową kaskadę w kolejności ID `03_MT_Roll_Cancelled < 03_MT_Roll_North (33%) < 03_MT_Roll_Center (50%) < 03_MT_Roll_East (fallback)`.
-  - Wyświetla flarę nad wylosowaną bramą oraz baner `03_MT_Banner_*` (`order=108`), a w `w_sec` przez `03_MT_W*_Spawn_Clock` aktywuje 1 z 3 koszyków (`B1: F5–6` `10 Pike, 8 Xbow, 6 Kni`; `B2: F7–10` `14 Halb, 12 Arb, 8 Cav`; `B3: F11–14` `18 Halb, 14 Arb, 12 Pal` — bez Słoni, Moździerzy i Imamów, skalowanych `horde_scale` i `scale_comp_for_level`) i resetuje `var_main_thrust` / `var_thrust_cancelled` w `03_MT_PostSpawn_Reset`.
+  - Wyświetla flarę `274` nad wylosowaną bramą oraz baner `03_MT_Banner_*` (`order=108`), a w `w_sec` przez `03_MT_W*_Spawn_Clock` aktywuje 1 z 3 koszyków (`B1: F5–6` `10 Pike, 8 Xbow, 6 Kni`; `B2: F7–10` `19 Halb, 16 Arb, 11 Cav`; `B3: F11–14` `25 Halb, 20 Arb, 17 Pal` — bez Słoni, Moździerzy i Imamów, skalowanych `horde_scale` i `scale_comp_for_level`) i resetuje `var_main_thrust` / `var_thrust_cancelled` w `03_MT_PostSpawn_Reset`.
+  - W falach `W06–W14` działa niezależnie `03_KG_W{06..14}_Clock` + `03_KG_Early/Late_Diff_*` (`P8` na Bramie Centralnej `(116,114)->(54,146)`), wyłączany wyłącznie w `07a`.
 - **Kurier Chana (`setup_khan_courier_system`):**
-  - `06g_Courier_W{05,07,09,11,13}_Start` (`w_sec + 47`) losuje 1 z 3 czystych tras `COURIER_ROUTES` (`(88,66)->(148,58)`, `(118,146)->(166,142)`, `(54,40)->(116,36)`, korytarze bez drzew `r=2`, `0` kolizji ze smyczami `P8`, strefami `02e`, strefą Imama i wodą) z rozkazem `task_object(MOVE, queue_action=1)` i flarami na starcie, w `60s` i `120s`.
+  - `06g_Courier_W{05,07,09,11,13}_Start` (`w_sec + 47`) losuje 1 z 3 czystych tras `COURIER_ROUTES` (`{1: 'CENTRUM', 2: 'WSCHÓD', 3: 'PÓŁNOC'}`: `(88,66)->(148,58)`, `(118,146)->(166,142)`, `(54,40)->(116,36)`) z prędkością **`0.48`**, `task_object(MOVE, queue_action=1)` i **3 pingami (`flara 274 + reveal 112`)** w `0s` (`pts[0]`), `45s` (`pts[2]`) i `90s` (`pts[3]`).
   - Rozstrzygnięcie w ścisłej kolejności ID `Reached < Timeout (190s) < Killed`: zabicie Kuriera ustawia `var_thrust_cancelled = 1`, gasi banery `03_MT_Banner_*` i przyznaje `+200G / +200F` (`× eco_reward_mult`) każdemu z `human_players`.
-- **Alerty Przeciążenia Bramy (`setup_gate_overload_alerts`):**
-  - Startery `5s` (Północ), `7s` (Centralna), `9s` (Wschodnia) uruchamiają pętle `06h_Gate_Alert_*_Count_30s` (`timer=30`, zliczanie `P5–P8` przez `count_units_into_variable`); przekroczenie progu `gate_alert_threshold` (`4P: 35`, `3P: 28`, `2P: 22`) odpala `Fire` (flara + dźwięk + SOS) i cooldown `60s`.
-- **Autopilot `QM P2` (`06d_P2_QM_Autopilot_T{1,2,3}`, `timer=107`, `60%` pakietu Eko) oraz Ostatnia Reduta Cytadeli (`08a_Last_Stand_Citadel_40pct` przy `< 2400 HP` i `> 0 HP` -> `+1000 HP` i `6x Halberdier + 6x Arbalester`).** (`07a` gasi przy wejściu do finału wszystkie triggery `main_thrust_triggers` i `courier_triggers` oraz `remove_object` usuwa żywego Kuriera `1304` `P8` z całej mapy `0..199`). Alerty Bram `06h_Gate_Alert_*` startują w fazach `5 / 13 / 19 s` (pętla `30 s`), co eliminuje zbieżność `7 mod 30` z losowaniem Głównego Uderzenia (`w_sec - 83`). **v7.2.1:** `courier_timeout_sec = 190` (Kurier F5 kończy bieg najpóźniej w `F5 + 237 s`, 10 s przed losowaniem F6 w `F5 + 247 s`); `06d_P2_QM_Mil_*`/`Eco_*` mają niższe `trigger_id` niż `Autopilot_T*` (brak podwójnej wypłaty w jednym ticku).
+- **Alerty Przeciążenia Bramy (`setup_gate_overload_alerts`), Baner QM i Ostatnia Reduta:** startery `5s / 13s / 19s` -> pętle `30s` (`count_units_into_variable` `P5–P8`), `SOS` (`>= 35/28/22`, `Play_Under_Attack`, cooldown `60s`), `06d_P2_QM_Ready_Banner` (`order=107`), Autopilot `107s` (`60%` Eko), Ostatnia Reduta `< 2400 & > 0 HP`, oraz anty-snipe `Q3/G2/G3` (`06c_Relief_*` + tarcza `G3`). (`07a` gasi przy wejściu do finału `khan_guard_triggers`, `main_thrust_triggers` i `courier_triggers` oraz usuwa żywego Kuriera `1304` `P8` z całej mapy `0..199`).

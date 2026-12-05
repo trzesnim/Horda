@@ -418,26 +418,26 @@ def spawn_settlement_buildings(um, grid: SafeMapGrid, player: PlayerId, cx: int,
         grid.place_building(um, player, BuildingInfo.GUARD_TOWER.ID, cx + 5, cy + 4, size_tiles=2, no_tree_margin=1)
         grid.place_building(um, player, BuildingInfo.BARRACKS.ID, cx - 6, cy - 4, size_tiles=3, no_tree_margin=2)
         grid.place_building(um, player, BuildingInfo.SIEGE_WORKSHOP.ID, cx + 6, cy - 4, size_tiles=3, no_tree_margin=2)
-        return core
+        return core, []
 
     if grade == 2:
         grid.mark_no_trees(cx, cy, radius=14)
         core = grid.place_building(um, player, BuildingInfo.CASTLE.ID, cx, cy, size_tiles=4, no_tree_margin=3)
-        grid.place_building(um, player, BuildingInfo.ARCHERY_RANGE.ID, cx - 7, cy - 5, size_tiles=3, no_tree_margin=2)
-        grid.place_building(um, player, BuildingInfo.MONASTERY.ID, cx + 7, cy - 5, size_tiles=3, no_tree_margin=2)
+        b_range = grid.place_building(um, player, BuildingInfo.ARCHERY_RANGE.ID, cx - 7, cy - 5, size_tiles=3, no_tree_margin=2)
+        b_mon = grid.place_building(um, player, BuildingInfo.MONASTERY.ID, cx + 7, cy - 5, size_tiles=3, no_tree_margin=2)
         for tx, ty in [(-9, -9), (5, -9), (-9, 9), (9, 9)]:
             grid.place_building(um, player, BuildingInfo.GUARD_TOWER.ID, cx + tx, cy + ty, size_tiles=2, no_tree_margin=2)
-        return core
+        return core, [b_range, b_mon]
 
     grid.mark_no_trees(cx, cy, radius=18)
     core = grid.place_building(um, player, BuildingInfo.CASTLE.ID, cx, cy, size_tiles=4, no_tree_margin=3)
-    grid.place_building(um, player, BuildingInfo.CASTLE.ID, cx - 9, cy + 8, size_tiles=4, no_tree_margin=2)
-    grid.place_building(um, player, BuildingInfo.CASTLE.ID, cx + 9, cy - 8, size_tiles=4, no_tree_margin=2)
+    flank_a = grid.place_building(um, player, BuildingInfo.CASTLE.ID, cx - 9, cy + 8, size_tiles=4, no_tree_margin=2)
+    flank_b = grid.place_building(um, player, BuildingInfo.CASTLE.ID, cx + 9, cy - 8, size_tiles=4, no_tree_margin=2)
     grid.place_building(um, player, BuildingInfo.STABLE.ID, cx - 7, cy - 7, size_tiles=3, no_tree_margin=2)
     grid.place_building(um, player, BuildingInfo.SIEGE_WORKSHOP.ID, cx + 7, cy + 7, size_tiles=3, no_tree_margin=2)
     for tx, ty in [(-12, -12), (12, -12), (-12, 12), (12, 12)]:
         grid.place_building(um, player, BuildingInfo.KEEP.ID, cx + tx, cy + ty, size_tiles=2, no_tree_margin=2)
-    return core
+    return core, [flank_a, flank_b]
 
 
 def build_map_and_entities(scenario, variant: VariantProfile | None = None) -> dict:
@@ -667,12 +667,12 @@ def build_map_and_entities(scenario, variant: VariantProfile | None = None) -> d
     if PlayerId.FOUR in ally_players:
         grid.place_building(um, PlayerId.FOUR, BuildingInfo.MARKET.ID, 46, 148, size_tiles=4, no_tree_margin=2)
 
-    s_g1_north = spawn_settlement_buildings(um, grid, PlayerId.FIVE, *s_coords["G1_North"], grade=1)
-    s_g1_east  = spawn_settlement_buildings(um, grid, PlayerId.FIVE, *s_coords["G1_East"], grade=1)
-    s_g2_snipers = spawn_settlement_buildings(um, grid, PlayerId.SIX, *s_coords["G2_Snipers"], grade=2)
-    s_g2_mages   = spawn_settlement_buildings(um, grid, PlayerId.SEVEN, *s_coords["G2_Mages"], grade=2)
-    s_g3_north = spawn_settlement_buildings(um, grid, PlayerId.EIGHT, *s_coords["G3_North"], grade=3)
-    s_g3_east  = spawn_settlement_buildings(um, grid, PlayerId.EIGHT, *s_coords["G3_East"], grade=3)
+    s_g1_north, _ = spawn_settlement_buildings(um, grid, PlayerId.FIVE, *s_coords["G1_North"], grade=1)
+    s_g1_east, _ = spawn_settlement_buildings(um, grid, PlayerId.FIVE, *s_coords["G1_East"], grade=1)
+    s_g2_snipers, g2_snipers_key_bldgs = spawn_settlement_buildings(um, grid, PlayerId.SIX, *s_coords["G2_Snipers"], grade=2)
+    s_g2_mages, g2_mages_key_bldgs = spawn_settlement_buildings(um, grid, PlayerId.SEVEN, *s_coords["G2_Mages"], grade=2)
+    s_g3_north, g3_north_flank_castles = spawn_settlement_buildings(um, grid, PlayerId.EIGHT, *s_coords["G3_North"], grade=3)
+    s_g3_east, g3_east_flank_castles = spawn_settlement_buildings(um, grid, PlayerId.EIGHT, *s_coords["G3_East"], grade=3)
 
     for sx, sy in [
         (48, 86), (52, 86), (68, 60), (78, 87), (105, 34), (106, 72),
@@ -708,8 +708,11 @@ def build_map_and_entities(scenario, variant: VariantProfile | None = None) -> d
     grid.mark_no_trees(*q3_pos, radius=11)
     set_circle_terrain(mm, *q3_pos, radius=10, terrain_id=TerrainId.ROAD)
     q3_bldg = grid.place_building(um, PlayerId.EIGHT, KREPOST_ID, q3_pos[0], q3_pos[1], size_tiles=4, no_tree_margin=2)
-    for tx, ty in [(-5, -5), (5, -5), (-5, 5), (5, 5)]:
+    q3_keeps = [
         grid.place_building(um, PlayerId.EIGHT, BuildingInfo.KEEP.ID, q3_pos[0] + tx, q3_pos[1] + ty, size_tiles=2, no_tree_margin=1)
+        for tx, ty in [(-5, -5), (5, -5), (-5, 5), (5, 5)]
+    ]
+    q3_key_keeps = [q3_keeps[0], q3_keeps[2]]
     for wx in range(-7, 8):
         grid.place_wall_tile(um, PlayerId.EIGHT, BuildingInfo.FORTIFIED_WALL.ID, q3_pos[0] + wx, q3_pos[1] - 8)
         grid.place_wall_tile(um, PlayerId.EIGHT, BuildingInfo.FORTIFIED_WALL.ID, q3_pos[0] + wx, q3_pos[1] + 8)
@@ -807,6 +810,10 @@ def build_map_and_entities(scenario, variant: VariantProfile | None = None) -> d
         "ally_players": ally_players,
         "balance_king": balance_king,
         "east_breach_trees": east_breach_trees,
+        "g2_mages_key_bldgs": g2_mages_key_bldgs,
+        "g2_snipers_key_bldgs": g2_snipers_key_bldgs,
+        "g3_east_flank_castles": g3_east_flank_castles,
+        "g3_north_flank_castles": g3_north_flank_castles,
         "gate_center": gate_center,
         "gate_east": gate_east,
         "gate_north": gate_north,
@@ -822,6 +829,7 @@ def build_map_and_entities(scenario, variant: VariantProfile | None = None) -> d
         "q2_bombard_towers": q2_bombard_towers,
         "q2_pos": q2_pos,
         "q3_bldg": q3_bldg,
+        "q3_key_keeps": q3_key_keeps,
         "q3_pos": q3_pos,
         "q4_bldg": q4_bldg,
         "q4_pos": q4_pos,

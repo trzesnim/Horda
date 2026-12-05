@@ -1,6 +1,6 @@
 """
 test_horde_scenario.py - Kompleksowy zestaw testow jednostkowych, integracyjnych
-oraz walidacji binarnej plikow .aoe2scenario dla scenariusza Kroniki Rubiezy: Horda (v7.2.1 - 4P/3P/2P).
+oraz walidacji binarnej plikow .aoe2scenario dla scenariusza Kroniki Rubiezy: Horda (v7.3.0 - 4P/3P/2P).
 """
 
 import tempfile
@@ -34,6 +34,7 @@ from horde_config import (
     ATTR_MAXIMUM_RANGE,
     ATTR_MOVEMENT_SPEED,
     BALANCE,
+    COURIER_ROUTE_SECTORS,
     COURIER_ROUTES,
     COURIER_UNIT_ID,
     ELITE_BATTLE_ELEPHANT_ID,
@@ -48,6 +49,7 @@ from horde_config import (
     FORTIFIED_PALISADE_ID,
     HUSSAR_ID,
     IMAM_UNIT_ID,
+    KHAN_GUARD_COMPS,
     KREPOST_ID,
     MAIN_THRUST_BASKETS,
     MAP_REVEALER_ID,
@@ -69,6 +71,9 @@ from horde_config import (
     RES_WOOD,
     ROCK_CLIFF_ID,
     SIEGE_ONAGER_ID,
+    SOUND_ALARM,
+    SOUND_BOSS_HORN,
+    SOUND_TRIBUTE,
     TECH_ARBALESTER,
     TECH_ARCHITECTURE,
     TECH_BALLISTICS,
@@ -97,6 +102,7 @@ from horde_config import (
     TECH_SCALE_MAIL,
     TECH_SIEGE_ENGINEERS,
     TECH_SQUIRES,
+    TEMP_MAP_REVEAL_ID,
     TERRAIN_WATER,
     TORCH_ID,
     TREE_OAK_ID,
@@ -868,7 +874,7 @@ class TestScenarioBinaryStructure(unittest.TestCase):
             b_units = {
                 e.object_list_unit_id
                 for e in b_tr.effects
-                if e.effect_type == EffectId.CREATE_OBJECT and e.object_list_unit_id != FLARE_UNIT_ID
+                if e.effect_type == EffectId.CREATE_OBJECT and e.object_list_unit_id not in (FLARE_UNIT_ID, TEMP_MAP_REVEAL_ID)
             }
             self.assertEqual(
                 b_units,
@@ -912,7 +918,7 @@ class TestScenarioBinaryStructure(unittest.TestCase):
                     )
                     if (
                         eff.object_list_unit_id not in q1_build_bldg_ids
-                        and eff.object_list_unit_id not in (FLARE_UNIT_ID, MAP_REVEALER_ID)
+                        and eff.object_list_unit_id not in (FLARE_UNIT_ID, TEMP_MAP_REVEAL_ID, MAP_REVEALER_ID)
                         and not (
                             tr.name == "06_Quest4_Stage1_Altar_Broken"
                             and eff.object_list_unit_id == RELIC_ID
@@ -963,8 +969,8 @@ class TestScenarioBinaryStructure(unittest.TestCase):
                     max_group_size = max(max_group_size, group_len)
                     self.assertLessEqual(group_len, 121, f"{tr.name} spawnuje {group_len} > 121 jednostek!")
 
-                    if tr.name.startswith("Garrison_Spawn_"):
-                        camp_key = tr.name.replace("Garrison_Spawn_", "")
+                    if tr.name.startswith("Garrison_Spawn_") or tr.name.startswith("06c_Relief_"):
+                        camp_key = tr.name.replace("Garrison_Spawn_", "").replace("06c_Relief_", "").replace("_Spawn", "")
                         own_camp = next(
                             (c for c in camps_by_player[current_creates[0].source_player] if c[0] == camp_key),
                             None,
@@ -1384,10 +1390,10 @@ class TestScenarioBinaryStructure(unittest.TestCase):
         self.assertEqual(dict(wave_map[13].g3_east)[ELITE_BATTLE_ELEPHANT_ID], 6)
 
     def test_v70_final_boss_two_stage_quests_p2_qm_and_pois(self):
-        """Weryfikuje funkcje v7.0 - v7.0.3: Boss Fight 07a->07b->07c->07d z tarcza sloni, 2-etapowe Q2 i Q4, 3-poziomowego Kwatermistrza P2, Map PoI 1-3 oraz opcjonalny output_path."""
+        """Weryfikuje funkcje v7.0 - v7.3.0: Boss Fight 07a->07a2->07a3->07b->07c->07d z tarcza sloni, 2-etapowe Q2 i Q4, 3-poziomowego Kwatermistrza P2, Map PoI 1-3 oraz opcjonalny output_path."""
         # 1. Statystyki Bossa (Subotai) w rejestrze oraz 01b
         spec_boss = ENEMY_UNIT_REGISTRY[FINAL_BOSS_HERO_ID]
-        self.assertEqual(spec_boss.base_hp, 4500)
+        self.assertEqual(spec_boss.base_hp, 6500)
         self.assertEqual(spec_boss.base_atk, 45)
         self.assertTrue(spec_boss.is_ranged)
         self.assertFalse(spec_boss.scales_hp)
@@ -1401,24 +1407,27 @@ class TestScenarioBinaryStructure(unittest.TestCase):
             and e.source_player == PlayerId.EIGHT.value
             and e.object_list_unit_id == FINAL_BOSS_HERO_ID
         ]
-        self.assertTrue(any(e.object_attributes == ATTR_HIT_POINTS and e.quantity == 4500 for e in boss_mods))
+        self.assertTrue(any(e.object_attributes == ATTR_HIT_POINTS and e.quantity == 6500 for e in boss_mods))
         self.assertTrue(any(e.object_attributes == ATTR_HERO_STATUS and e.quantity == 1 for e in boss_mods))
 
         def _armor_atk_val(e):
             return e.armour_attack_quantity if e.armour_attack_quantity is not None else (e.quantity % 65536)
 
-        self.assertTrue(any(e.object_attributes == ATTR_ARMOR and e.armour_attack_class == 4 and _armor_atk_val(e) == 8 for e in boss_mods))
-        self.assertTrue(any(e.object_attributes == ATTR_ARMOR and e.armour_attack_class == 3 and _armor_atk_val(e) == 10 for e in boss_mods))
+        self.assertTrue(any(e.object_attributes == ATTR_ARMOR and e.armour_attack_class == 4 and _armor_atk_val(e) == 10 for e in boss_mods))
+        self.assertTrue(any(e.object_attributes == ATTR_ARMOR and e.armour_attack_class == 3 and _armor_atk_val(e) == 12 for e in boss_mods))
         self.assertTrue(any(e.object_attributes == ATTR_ATTACK and e.armour_attack_class == 3 and _armor_atk_val(e) == 45 for e in boss_mods))
         self.assertTrue(any(e.object_attributes == ATTR_MOVEMENT_SPEED and abs(e.quantity - 0.85) < 1e-6 for e in boss_mods))
 
-        # 2. Czterofazowe zwyciestwo 07a -> 07b -> 07c -> 07d
+        # 2. Wielofazowe zwyciestwo 07a -> 07a2 (30s) -> 07a3 (45s) -> 07b (60s) + Beacon -> 07c -> 07d
         self.assertNotIn("07_Victory_All_6_Settlements_Destroyed", self.t_map)
         self.assertNotIn("07a_All_Settlements_Destroyed_Spawn_Final_Boss", self.t_map)
         self.assertNotIn("07b_Victory_Final_Boss_Defeated", self.t_map)
 
         t_07a = self.t_map["07a_All_Settlements_Destroyed_Boss_Warning"]
+        t_07a2 = self.t_map["07a2_Boss_Vanguard_Flanks_30s"]
+        t_07a3 = self.t_map["07a3_Boss_Warning_15s"]
         t_07b = self.t_map["07b_Spawn_Final_Boss_Wave"]
+        t_boss_beacon = self.t_map["07b_Boss_Beacon_15s"]
         t_boss_heal = self.t_map["07b_Boss_Elephant_Guard_Heal"]
         t_boss_heal_off = self.t_map["07b_Boss_Elephants_Slain_Disable_Heal"]
         t_07c = self.t_map["07c_Confirm_Boss_Spawned"]
@@ -1426,7 +1435,10 @@ class TestScenarioBinaryStructure(unittest.TestCase):
         t_boss_banner = self.t_map["00_Wave_Timer_Boss_Banner"]
 
         self.assertEqual((t_07a.enabled, t_07a.looping), (1, 0))
+        self.assertEqual((t_07a2.enabled, t_07a2.looping), (0, 0))
+        self.assertEqual((t_07a3.enabled, t_07a3.looping), (0, 0))
         self.assertEqual((t_07b.enabled, t_07b.looping), (0, 0))
+        self.assertEqual((t_boss_beacon.enabled, t_boss_beacon.looping), (0, 1))
         self.assertEqual((t_boss_heal.enabled, t_boss_heal.looping), (0, 1))
         self.assertEqual((t_boss_heal_off.enabled, t_boss_heal_off.looping), (0, 0))
         self.assertEqual((t_07c.enabled, t_07c.looping), (0, 0))
@@ -1435,7 +1447,7 @@ class TestScenarioBinaryStructure(unittest.TestCase):
 
         self.assertEqual(len([c for c in t_07a.conditions if c.condition_type == ConditionId.DESTROY_OBJECT]), 6)
         deact_07a = {e.trigger_id for e in t_07a.effects if e.effect_type == EffectId.DEACTIVATE_TRIGGER}
-        for esc_name in [tr.name for tr in self.triggers if tr.name.startswith("04") or tr.name.startswith("03_Endless_")]:
+        for esc_name in [tr.name for tr in self.triggers if tr.name.startswith("04") or tr.name.startswith("03_Endless_") or tr.name.startswith("03_KG_")]:
             self.assertIn(self.t_map[esc_name].trigger_id, deact_07a, f"07a nie dezaktywuje {esc_name}!")
 
         kill_07a = [
@@ -1456,8 +1468,18 @@ class TestScenarioBinaryStructure(unittest.TestCase):
             self.assertIn((p_idx, 116, 114), revealers_07a)
         self.assertEqual(
             {e.trigger_id for e in t_07a.effects if e.effect_type == EffectId.ACTIVATE_TRIGGER},
-            {t_07b.trigger_id, t_boss_banner.trigger_id},
+            {t_07a2.trigger_id, t_07a3.trigger_id, t_07b.trigger_id, t_boss_banner.trigger_id},
         )
+
+        # 07a2: skrzydla na 30s
+        self.assertTrue(any(c.condition_type == ConditionId.TIMER and c.timer == 30 for c in t_07a2.conditions))
+        p8_ids_07a2 = [
+            e.object_list_unit_id for e in t_07a2.effects
+            if e.effect_type == EffectId.CREATE_OBJECT and e.source_player == PlayerId.EIGHT.value
+        ]
+        self.assertEqual(p8_ids_07a2.count(UnitInfo.PALADIN.ID), 20)
+        self.assertEqual(p8_ids_07a2.count(UnitInfo.HEAVY_CAVALRY_ARCHER.ID), 20)
+        self.assertEqual(p8_ids_07a2.count(UnitInfo.SIEGE_RAM.ID), 4)
 
         self.assertTrue(any(c.condition_type == ConditionId.TIMER and c.timer == 60 for c in t_07b.conditions))
         p8_creates_07b = [
@@ -1473,13 +1495,12 @@ class TestScenarioBinaryStructure(unittest.TestCase):
         p8_ids_07b = [e.object_list_unit_id for e in p8_creates_07b]
         self.assertEqual(p8_ids_07b.count(FINAL_BOSS_HERO_ID), 1)
         self.assertEqual(p8_ids_07b.count(ELITE_BATTLE_ELEPHANT_ID), 6)
-        self.assertEqual(p8_ids_07b.count(UnitInfo.PALADIN.ID), 36)
-        self.assertEqual(p8_ids_07b.count(UnitInfo.HEAVY_CAVALRY_ARCHER.ID), 20)
-        self.assertEqual(p8_ids_07b.count(UnitInfo.SIEGE_RAM.ID), 8)
+        self.assertEqual(p8_ids_07b.count(UnitInfo.PALADIN.ID), 16)
+        self.assertEqual(p8_ids_07b.count(UnitInfo.SIEGE_RAM.ID), 4)
         self.assertEqual([e.object_list_unit_id for e in p7_creates_07b].count(IMAM_UNIT_ID), 2)
         self.assertEqual(
             {e.trigger_id for e in t_07b.effects if e.effect_type == EffectId.ACTIVATE_TRIGGER},
-            {t_07c.trigger_id, t_boss_heal.trigger_id, t_boss_heal_off.trigger_id},
+            {t_07c.trigger_id, t_boss_heal.trigger_id, t_boss_heal_off.trigger_id, t_boss_beacon.trigger_id},
         )
 
         # Tarcza Gwardii Sloni Wielkiego Chana (+180 HP/3s dopoki zyje >=1 Zelazny Slon P8 w strefie bitwy 15..140, 85..185)
@@ -1642,11 +1663,13 @@ class TestScenarioBinaryStructure(unittest.TestCase):
         self.assertEqual((int(p2_kings[0].x), int(p2_kings[0].y)), (4, 164))
 
         t_qm_ready = self.t_map["State_P2_QM_Ready"]
+        t_qm_banner = self.t_map["06d_P2_QM_Ready_Banner"]
         t_qm_unlock = self.t_map["06d_Unlock_Quartermaster_And_PoI1_10m"]
         t_qm_up2 = self.t_map["06d_Upgrade_Quartermaster_Tier2_20m"]
         t_qm_up3 = self.t_map["06d_Upgrade_Quartermaster_Tier3_30m"]
 
         self.assertEqual((t_qm_ready.enabled, t_qm_ready.looping), (1, 0))
+        self.assertEqual((t_qm_banner.enabled, t_qm_banner.looping), (0, 0))
         self.assertEqual((t_qm_unlock.enabled, t_qm_unlock.looping), (1, 0))
         self.assertEqual((t_qm_up2.enabled, t_qm_up2.looping), (1, 0))
         self.assertEqual((t_qm_up3.enabled, t_qm_up3.looping), (1, 0))
@@ -1690,7 +1713,7 @@ class TestScenarioBinaryStructure(unittest.TestCase):
             self.assertTrue(any(c.condition_type == ConditionId.TIMER and c.timer == 240 for c in t_cd.conditions))
             self.assertEqual(
                 {e.trigger_id for e in t_cd.effects if e.effect_type == EffectId.ACTIVATE_TRIGGER},
-                {t_qm_ready.trigger_id, t_mil.trigger_id, t_eco.trigger_id, t_auto.trigger_id},
+                {t_qm_ready.trigger_id, t_qm_banner.trigger_id, t_mil.trigger_id, t_eco.trigger_id, t_auto.trigger_id},
             )
             self.assertEqual(
                 {e.trigger_id for e in t_cd.effects if e.effect_type == EffectId.DEACTIVATE_TRIGGER},
@@ -1716,7 +1739,7 @@ class TestScenarioBinaryStructure(unittest.TestCase):
 
                 self.assertEqual(
                     {e.trigger_id for e in qm_tr.effects if e.effect_type == EffectId.DEACTIVATE_TRIGGER},
-                    {t_qm_ready.trigger_id, t_mil.trigger_id, t_eco.trigger_id, t_auto.trigger_id},
+                    {t_qm_ready.trigger_id, t_qm_banner.trigger_id, t_mil.trigger_id, t_eco.trigger_id, t_auto.trigger_id},
                 )
                 self.assertEqual(
                     {e.trigger_id for e in qm_tr.effects if e.effect_type == EffectId.ACTIVATE_TRIGGER},
@@ -1727,7 +1750,7 @@ class TestScenarioBinaryStructure(unittest.TestCase):
                 e for e in t_mil.effects
                 if e.effect_type == EffectId.CREATE_OBJECT
                 and e.source_player == PlayerId.TWO.value
-                and e.object_list_unit_id != FLARE_UNIT_ID
+                and e.object_list_unit_id not in (FLARE_UNIT_ID, TEMP_MAP_REVEAL_ID)
             ]
             self.assertEqual(len(mil_creates), exp_total_units)
             for u_id, exp_coords in exp_units.items():
@@ -1771,6 +1794,7 @@ class TestScenarioBinaryStructure(unittest.TestCase):
             {e.trigger_id for e in t_qm_up2.effects if e.effect_type == EffectId.ACTIVATE_TRIGGER},
             {
                 t_qm_ready.trigger_id,
+                t_qm_banner.trigger_id,
                 self.t_map["06d_P2_QM_Mil_T2"].trigger_id,
                 self.t_map["06d_P2_QM_Eco_T2"].trigger_id,
                 self.t_map["06d_P2_QM_Autopilot_T2"].trigger_id,
@@ -1789,6 +1813,7 @@ class TestScenarioBinaryStructure(unittest.TestCase):
             {e.trigger_id for e in t_qm_up3.effects if e.effect_type == EffectId.ACTIVATE_TRIGGER},
             {
                 t_qm_ready.trigger_id,
+                t_qm_banner.trigger_id,
                 self.t_map["06d_P2_QM_Mil_T3"].trigger_id,
                 self.t_map["06d_P2_QM_Eco_T3"].trigger_id,
                 self.t_map["06d_P2_QM_Autopilot_T3"].trigger_id,
@@ -1812,6 +1837,7 @@ class TestScenarioBinaryStructure(unittest.TestCase):
         self.assertEqual(
             {e.trigger_id for e in t_qm_unlock.effects if e.effect_type == EffectId.ACTIVATE_TRIGGER},
             {
+                t_qm_banner.trigger_id,
                 self.t_map["06d_P2_QM_Mil_T1"].trigger_id,
                 self.t_map["06d_P2_QM_Eco_T1"].trigger_id,
                 self.t_map["06d_P2_QM_Autopilot_T1"].trigger_id,
@@ -1857,6 +1883,7 @@ class TestScenarioBinaryStructure(unittest.TestCase):
             *[f"06e_PoI3_Scout_P{p}" for p in range(1, 5)],
             "06_Quest2_Sniper_Cliff_Buff",
             "06_Quest4_Stage2_Ritual_Complete",
+            "07a2_Boss_Vanguard_Flanks_30s",
             "07b_Spawn_Final_Boss_Wave",
             "08a_Last_Stand_Citadel_40pct",
         ]
@@ -1866,7 +1893,7 @@ class TestScenarioBinaryStructure(unittest.TestCase):
                 (e.location_x, e.location_y)
                 for e in tr.effects
                 if e.effect_type == EffectId.CREATE_OBJECT
-                and e.object_list_unit_id not in (FLARE_UNIT_ID, MAP_REVEALER_ID)
+                and e.object_list_unit_id not in (FLARE_UNIT_ID, TEMP_MAP_REVEAL_ID, MAP_REVEALER_ID)
             ]
             self.assertEqual(len(coords), len(set(coords)), f"{trig_name} posiada zduplikowane wspolrzedne CREATE_OBJECT: {coords}")
 
@@ -2346,7 +2373,7 @@ class TestScenarioBinaryStructure(unittest.TestCase):
                 e for e in t_cd.effects
                 if e.effect_type == EffectId.PLAY_SOUND
                 and e.source_player == PlayerId.TWO.value
-                and e.sound_name == "Play_Tribute_Received"
+                and e.sound_name == SOUND_TRIBUTE
             ]
             self.assertEqual(len(sounds), 1)
             chats = [e for e in t_cd.effects if e.effect_type == EffectId.SEND_CHAT]
@@ -2367,7 +2394,7 @@ class TestScenarioBinaryStructure(unittest.TestCase):
             t_parent = self.t_map[prefix]
             parent_unit_creates = [
                 e for e in t_parent.effects
-                if e.effect_type == EffectId.CREATE_OBJECT and e.object_list_unit_id != FLARE_UNIT_ID
+                if e.effect_type == EffectId.CREATE_OBJECT and e.object_list_unit_id not in (FLARE_UNIT_ID, TEMP_MAP_REVEAL_ID)
             ]
             self.assertEqual(len(parent_unit_creates), 0, f"{prefix} powinien delegowac spawn do wariantow _Diff_*!")
 
@@ -2413,7 +2440,7 @@ class TestScenarioBinaryStructure(unittest.TestCase):
         w13_trade_creates = [
             e for e in t_w13_e.effects
             if e.effect_type == EffectId.CREATE_OBJECT
-            and e.object_list_unit_id != FLARE_UNIT_ID
+            and e.object_list_unit_id not in (FLARE_UNIT_ID, TEMP_MAP_REVEAL_ID)
             and e.location_x >= 157 and e.location_y >= 175
         ]
         self.assertEqual(len(w13_trade_creates), 39)
@@ -2515,14 +2542,14 @@ class TestMultiPlayerVariants3PAnd2P(unittest.TestCase):
         self.assertEqual(p3.human_players, (PlayerId.ONE, PlayerId.TWO, PlayerId.THREE))
         self.assertEqual(p3.ally_players, (PlayerId.FOUR,))
         self.assertEqual((p3.citadel_owner, p3.qm_owner, p3.q1_owner), (PlayerId.FOUR, PlayerId.TWO, PlayerId.TWO))
-        self.assertEqual((p3.horde_scale, p3.pop_cap, p3.extra_start_vills, p3.eco_reward_mult), (0.78, 275, 1, 1.25))
+        self.assertEqual((p3.horde_scale, p3.pop_cap, p3.extra_start_vills, p3.eco_reward_mult), (0.92, 260, 1, 1.10))
         self.assertEqual((p3.q2_shield_heal, p3.boss_regen_per_3s), (300, 135))
 
         p2 = VARIANT_PROFILES[2]
         self.assertEqual(p2.human_players, (PlayerId.ONE, PlayerId.TWO))
         self.assertEqual(p2.ally_players, (PlayerId.THREE, PlayerId.FOUR))
         self.assertEqual((p2.citadel_owner, p2.qm_owner, p2.q1_owner), (PlayerId.FOUR, PlayerId.TWO, PlayerId.TWO))
-        self.assertEqual((p2.horde_scale, p2.pop_cap, p2.extra_start_vills, p2.eco_reward_mult), (0.58, 325, 2, 1.50))
+        self.assertEqual((p2.horde_scale, p2.pop_cap, p2.extra_start_vills, p2.eco_reward_mult), (0.68, 325, 2, 1.30))
         self.assertEqual((p2.q2_shield_heal, p2.boss_regen_per_3s), (220, 100))
 
         for p_cnt in (3, 2):
@@ -2532,7 +2559,7 @@ class TestMultiPlayerVariants3PAnd2P(unittest.TestCase):
 
             sc = self.scenarios[p_cnt]
             mm_msg = sc.message_manager
-            self.assertTrue(mm_msg.instructions.startswith(f"KRONIKI RUBIEZY: HORDA I EKSPEDYCJE (v7.2.1 - {p_cnt}P Co-op)"))
+            self.assertTrue(mm_msg.instructions.startswith(f"KRONIKI RUBIEZY: HORDA I EKSPEDYCJE (v7.3.0 - {p_cnt}P Co-op)"))
             self.assertTrue(mm_msg.hints.startswith("TL;DR (NAJWAZNIEJSZE ZASADY W 30 SEKUND):"))
 
             t_map = {t.name: t for t in sc.trigger_manager.triggers}
@@ -2917,7 +2944,7 @@ class TestMultiPlayerVariants3PAnd2P(unittest.TestCase):
                         self.assertNotIn((ux, uy), water_tiles)
                         if (
                             eff.object_list_unit_id not in q1_bldg_ids
-                            and eff.object_list_unit_id not in (FLARE_UNIT_ID, MAP_REVEALER_ID)
+                            and eff.object_list_unit_id not in (FLARE_UNIT_ID, TEMP_MAP_REVEAL_ID, MAP_REVEALER_ID)
                             and not (tr.name == "06_Quest4_Stage1_Altar_Broken" and eff.object_list_unit_id == RELIC_ID)
                         ):
                             self.assertNotIn((ux, uy), building_tiles, f"{p_cnt}P {tr.name} spawnuje na budynku ({ux}, {uy})!")
@@ -2947,6 +2974,7 @@ class TestR18IntelligenceFrontAndRelief(unittest.TestCase):
             "var_gate_north",
             "var_gate_center",
             "var_gate_east",
+            "var_settlements_cleared",
         }
         diff_tags = {-2: "M2", -1: "M1", 0: "0", 1: "P1", 2: "P2"}
 
@@ -3004,7 +3032,7 @@ class TestR18IntelligenceFrontAndRelief(unittest.TestCase):
                         self.assertLess(tr_d.trigger_id, t_post.trigger_id)
                         creates = [
                             e for e in tr_d.effects
-                            if e.effect_type == EffectId.CREATE_OBJECT and e.object_list_unit_id != FLARE_UNIT_ID
+                            if e.effect_type == EffectId.CREATE_OBJECT and e.object_list_unit_id not in (FLARE_UNIT_ID, TEMP_MAP_REVEAL_ID)
                         ]
                         spawned_ids = {e.object_list_unit_id for e in creates}
                         self.assertTrue(forbidden_units.isdisjoint(spawned_ids), f"{tr_d.name} zawiera zakazana jednostke!")
@@ -3044,7 +3072,7 @@ class TestR18IntelligenceFrontAndRelief(unittest.TestCase):
             ]
             self.assertTrue(any(e.object_attributes == ATTR_HIT_POINTS and e.quantity == 250 for e in c_mods))
             self.assertTrue(any(e.object_attributes == ATTR_HERO_STATUS and e.quantity == 1 for e in c_mods))
-            self.assertTrue(any(e.object_attributes == ATTR_MOVEMENT_SPEED and abs(e.quantity - 1.05) < 1e-6 for e in c_mods))
+            self.assertTrue(any(e.object_attributes == ATTR_MOVEMENT_SPEED and abs(e.quantity - 0.48) < 1e-6 for e in c_mods))
 
             # Czystosc geometryczna 3 tras Kuriera (0 wody, 0 blokad, 0 smyczy P8, 0 stref 02e, 0 strefy Imama)
             blocked = {
@@ -3224,12 +3252,234 @@ class TestR18IntelligenceFrontAndRelief(unittest.TestCase):
                 e for e in t_ls.effects
                 if e.effect_type == EffectId.CREATE_OBJECT
                 and e.source_player == profile.citadel_owner.value
-                and e.object_list_unit_id != FLARE_UNIT_ID
+                and e.object_list_unit_id not in (FLARE_UNIT_ID, TEMP_MAP_REVEAL_ID)
             ]
             self.assertEqual(len(ls_creates), 12)
             self.assertEqual(len({(e.location_x, e.location_y) for e in ls_creates}), 12)
             self.assertEqual([e.object_list_unit_id for e in ls_creates].count(UnitInfo.HALBERDIER.ID), 6)
             self.assertEqual([e.object_list_unit_id for e in ls_creates].count(UnitInfo.ARBALESTER.ID), 6)
+
+
+class TestR19FlaresCourierAntiSnipeBalanceAndBoss(unittest.TestCase):
+    """Testy aktualizacji v7.3.0 (Etap R19) we wszystkich 3 wariantach (4P, 3P, 2P)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.scenarios = {
+            4: get_compiled_variant_scenario(4),
+            3: get_compiled_variant_scenario(3),
+            2: get_compiled_variant_scenario(2),
+        }
+
+    def test_r19_flares_274_sounds_and_qm_ready_banner(self):
+        """Weryfikuje FLARE_UNIT_ID=274, brak 112 jako samodzielnej flary, poprawne nazwy dzwiekow i baner gotowosci QM P2."""
+        self.assertEqual(FLARE_UNIT_ID, 274)
+        self.assertEqual(TEMP_MAP_REVEAL_ID, 112)
+        self.assertEqual(SOUND_TRIBUTE, "Play_Tribute")
+        self.assertEqual(SOUND_ALARM, "Play_Under_Attack")
+        self.assertEqual(SOUND_BOSS_HORN, "Play_Wonder_Started")
+
+        for p_cnt in (4, 3, 2):
+            sc = self.scenarios[p_cnt]
+            t_map = {t.name: t for t in sc.trigger_manager.triggers}
+
+            for tr in sc.trigger_manager.triggers:
+                has_274 = False
+                has_112 = False
+                for eff in tr.effects:
+                    if eff.effect_type == EffectId.CREATE_OBJECT:
+                        if eff.object_list_unit_id == FLARE_UNIT_ID:
+                            has_274 = True
+                            self.assertEqual(eff.disable_sound, 0, f"{p_cnt}P {tr.name} flara 274 bez disable_sound=0!")
+                        elif eff.object_list_unit_id == TEMP_MAP_REVEAL_ID:
+                            has_112 = True
+                    elif eff.effect_type == EffectId.PLAY_SOUND:
+                        self.assertNotEqual(eff.sound_name, "Play_Tribute_Received", f"{p_cnt}P {tr.name} uzywa przestarzalej nazwy dzwieku!")
+                if has_112:
+                    self.assertTrue(has_274, f"{p_cnt}P {tr.name} tworzy 112 bez towarzyszacej flary 274!")
+
+            t_ban = t_map["06d_P2_QM_Ready_Banner"]
+            self.assertEqual((t_ban.enabled, t_ban.looping, t_ban.display_as_objective, t_ban.display_on_screen, t_ban.description_order), (0, 0, 1, 1, 107))
+            self.assertIn("[KWATERMISTRZ P2: GOTOWY!]", t_ban.short_description)
+            for act_name in ("06d_Unlock_Quartermaster_And_PoI1_10m", "06d_Upgrade_Quartermaster_Tier2_20m", "06d_Upgrade_Quartermaster_Tier3_30m", "06d_P2_QM_Cooldown_T1_240s", "06d_P2_QM_Cooldown_T2_240s", "06d_P2_QM_Cooldown_T3_240s"):
+                self.assertIn(t_ban.trigger_id, {e.trigger_id for e in t_map[act_name].effects if e.effect_type == EffectId.ACTIVATE_TRIGGER})
+            for deact_name in ("06d_P2_QM_Mil_T1", "06d_P2_QM_Eco_T1", "06d_P2_QM_Autopilot_T1", "06d_P2_QM_Mil_T2", "06d_P2_QM_Eco_T2", "06d_P2_QM_Autopilot_T2", "06d_P2_QM_Mil_T3", "06d_P2_QM_Eco_T3", "06d_P2_QM_Autopilot_T3"):
+                self.assertIn(t_ban.trigger_id, {e.trigger_id for e in t_map[deact_name].effects if e.effect_type == EffectId.DEACTIVATE_TRIGGER})
+
+    def test_r19_courier_speed_sectors_and_three_reveal_pings(self):
+        """Weryfikuje predkosc Kuriera 0.48, nazwy sektorow oraz 3 pingi z odslona mgly (0s, 45s, 90s)."""
+        self.assertAlmostEqual(BALANCE["courier_speed"], 0.48, places=2)
+        self.assertEqual(COURIER_ROUTE_SECTORS, {1: "CENTRUM", 2: "WSCHÓD", 3: "PÓŁNOC"})
+
+        for p_cnt in (4, 3, 2):
+            t_map = {t.name: t for t in self.scenarios[p_cnt].trigger_manager.triggers}
+            for w_num in (5, 7, 9, 11, 13):
+                prefix = f"06g_Courier_W{w_num:02d}"
+                for r_id, sector in COURIER_ROUTE_SECTORS.items():
+                    pts = COURIER_ROUTES[r_id]
+                    t_r = t_map[f"{prefix}_Route_{r_id}"]
+                    t_f45 = t_map[f"{prefix}_Flare45_R{r_id}"]
+                    t_f90 = t_map[f"{prefix}_Flare90_R{r_id}"]
+                    self.assertNotIn(f"{prefix}_Flare60_R{r_id}", t_map)
+                    self.assertNotIn(f"{prefix}_Flare120_R{r_id}", t_map)
+
+                    self.assertEqual(t_f45.conditions[0].timer, 45)
+                    self.assertEqual(t_f90.conditions[0].timer, 90)
+                    for trig, exp_pt in ((t_r, pts[0]), (t_f45, pts[2]), (t_f90, pts[3])):
+                        flares = [(e.location_x, e.location_y) for e in trig.effects if e.effect_type == EffectId.CREATE_OBJECT and e.object_list_unit_id == FLARE_UNIT_ID]
+                        reveals = [(e.location_x, e.location_y) for e in trig.effects if e.effect_type == EffectId.CREATE_OBJECT and e.object_list_unit_id == TEMP_MAP_REVEAL_ID]
+                        self.assertEqual(len(flares), p_cnt)
+                        self.assertEqual(len(reveals), p_cnt)
+                        self.assertEqual(set(flares), {exp_pt})
+                        self.assertEqual(set(reveals), {exp_pt})
+                        chats = [e.message for e in trig.effects if e.effect_type == EffectId.SEND_CHAT]
+                        self.assertTrue(all(f"SEKTOR {sector}" in m for m in chats))
+
+    def test_r19_anti_snipe_building_groups_relief_and_g3_shield(self):
+        """Weryfikuje stopniowane zamkniecie exploitu samobojczego snipe'a (Q1/G1 bez zmian, Q3/G2 3 budynki + czyszczenie + odsiecz, G3 3 Zamki + tarcza + ciezka odsiecz)."""
+        for p_cnt in (4, 3, 2):
+            sc = self.scenarios[p_cnt]
+            profile = VARIANT_PROFILES[p_cnt]
+            t_map = {t.name: t for t in sc.trigger_manager.triggers}
+            vars_by_name = {v.name: v.variable_id for v in sc.trigger_manager.variables}
+
+            # Latwy: 1 cel glowny
+            for easy_name in ("06_Quest1_Build_Trade_Wall_And_Pop", "05_Settlement_Destroyed_G1_North", "05_Settlement_Destroyed_G1_East"):
+                dest_conds = [c for c in t_map[easy_name].conditions if c.condition_type == ConditionId.DESTROY_OBJECT]
+                self.assertEqual(len(dest_conds), 1, f"{easy_name} powinien miec 1 warunek DESTROY_OBJECT!")
+
+            # Sredni: Q3, G2_Snipers, G2_Mages (3 budynki + <=3 MILITARY w +-16 + odsiecz antykawalerii)
+            medium_specs = [
+                ("06a_Quest3_Siege_Vault_Unlock", "Quest3_SiegeVault", (142, 118), PlayerId.EIGHT.value, 1950),
+                ("05_Settlement_Destroyed_G2_Snipers", "Settle_G2_Snipers", (68, 34), PlayerId.SIX.value, 3600),
+                ("05_Settlement_Destroyed_G2_Mages", "Settle_G2_Mages", (148, 72), PlayerId.SEVEN.value, 3600),
+            ]
+            for trig_name, camp_tag, (cx, cy), owner_val, hp_thresh in medium_specs:
+                tr = t_map[trig_name]
+                self.assertEqual(len([c for c in tr.conditions if c.condition_type == ConditionId.DESTROY_OBJECT]), 3)
+                oia = next(c for c in tr.conditions if c.condition_type == ConditionId.OBJECTS_IN_AREA)
+                self.assertEqual((oia.source_player, oia.object_type, oia.object_state, oia.quantity, oia.inverted), (owner_val, ObjectType.MILITARY.value, ObjectState.ALIVE.value, 4, 1))
+                self.assertEqual((oia.area_x1, oia.area_y1, oia.area_x2, oia.area_y2), (cx - 16, cy - 16, cx + 16, cy + 16))
+
+                t_rel = t_map[f"06c_Relief_{camp_tag}_Spawn"]
+                t_hp = t_map[f"06c_Relief_{camp_tag}_Trig_CoreHP"]
+                self.assertEqual({(c.comparison, c.quantity) for c in t_hp.conditions}, {(Comparison.LESS.value, hp_thresh), (Comparison.LARGER.value, 0)})
+                exp_rel = scale_comp_by_factor([(UnitInfo.HALBERDIER.ID, 8), (UnitInfo.HEAVY_CAMEL_RIDER.ID, 6)], profile.horde_scale)
+                rel_creates = [e for e in t_rel.effects if e.effect_type == EffectId.CREATE_OBJECT and e.object_list_unit_id not in (FLARE_UNIT_ID, TEMP_MAP_REVEAL_ID)]
+                self.assertEqual(len(rel_creates), sum(cnt for _, cnt in exp_rel))
+                deact_ids = {e.trigger_id for e in tr.effects if e.effect_type == EffectId.DEACTIVATE_TRIGGER}
+                self.assertIn(t_rel.trigger_id, deact_ids)
+
+            # Trudny: G3_North, G3_East (3 Zamki + <=3 MILITARY w +-18 + tarcza +250 HP/2s + ciezka odsiecz)
+            for s_key, (cx, cy) in (("G3_North", (142, 24)), ("G3_East", (176, 56))):
+                tr = t_map[f"05_Settlement_Destroyed_{s_key}"]
+                self.assertEqual(len([c for c in tr.conditions if c.condition_type == ConditionId.DESTROY_OBJECT]), 3)
+                oia = next(c for c in tr.conditions if c.condition_type == ConditionId.OBJECTS_IN_AREA)
+                self.assertEqual((oia.source_player, oia.object_type, oia.object_state, oia.quantity, oia.inverted), (PlayerId.EIGHT.value, ObjectType.MILITARY.value, ObjectState.ALIVE.value, 4, 1))
+                self.assertEqual((oia.area_x1, oia.area_y1, oia.area_x2, oia.area_y2), (cx - 18, cy - 18, cx + 18, cy + 18))
+
+                t_sh_loop = t_map[f"05_{s_key}_Center_Shield_Loop"]
+                t_sh_warn = t_map[f"05_{s_key}_Center_Shield_Warn"]
+                t_sh_down = t_map[f"05_{s_key}_Flank_Castles_Down"]
+                self.assertEqual((t_sh_loop.enabled, t_sh_loop.looping, t_sh_loop.conditions[0].timer), (0, 1, 2))
+                heal_e = next(e for e in t_sh_loop.effects if e.effect_type == EffectId.HEAL_OBJECT)
+                self.assertEqual((heal_e.quantity, heal_e.object_list_unit_id), (250, BuildingInfo.CASTLE.ID))
+                self.assertEqual(len([c for c in t_sh_down.conditions if c.condition_type == ConditionId.DESTROY_OBJECT]), 2)
+                self.assertEqual({(c.comparison, c.quantity) for c in t_sh_warn.conditions}, {(Comparison.LESS.value, 4750), (Comparison.LARGER.value, 0)})
+
+                t_rel = t_map[f"06c_Relief_Settle_{s_key}_Spawn"]
+                exp_rel = scale_comp_by_factor([(UnitInfo.HALBERDIER.ID, 10), (UnitInfo.HEAVY_CAMEL_RIDER.ID, 8), (ELITE_BATTLE_ELEPHANT_ID, 2)], profile.horde_scale)
+                rel_creates = [e for e in t_rel.effects if e.effect_type == EffectId.CREATE_OBJECT and e.object_list_unit_id not in (FLARE_UNIT_ID, TEMP_MAP_REVEAL_ID)]
+                self.assertEqual(len(rel_creates), sum(cnt for _, cnt in exp_rel))
+                self.assertIn(ELITE_BATTLE_ELEPHANT_ID, {e.object_list_unit_id for e in rel_creates})
+
+                # var_settlements_cleared += 1
+                self.assertTrue(any(
+                    e.effect_type == EffectId.CHANGE_VARIABLE
+                    and e.variable == vars_by_name["var_settlements_cleared"]
+                    and e.operation == Operation.ADD.value
+                    and e.quantity == 1
+                    for e in tr.effects
+                ))
+
+    def test_r19_balance_baskets_khan_guard_and_registry(self):
+        """Weryfikuje wzmocnione koszyki B2/B3, Gwardie Chana W06-W14 (niezalezna od obozow) oraz pelny rejestr jednostek w 4P/3P/2P."""
+        self.assertEqual(sum(cnt for _, cnt in MAIN_THRUST_BASKETS["B2"]), 46)
+        self.assertEqual(sum(cnt for _, cnt in MAIN_THRUST_BASKETS["B3"]), 62)
+
+        ai_players = {PlayerId.FIVE.value, PlayerId.SIX.value, PlayerId.SEVEN.value, PlayerId.EIGHT.value}
+        wave_map = {w.wave_num: w for w in get_wave_definitions()}
+
+        for p_cnt in (4, 3, 2):
+            sc = self.scenarios[p_cnt]
+            profile = VARIANT_PROFILES[p_cnt]
+            t_map = {t.name: t for t in sc.trigger_manager.triggers}
+
+            for tr in sc.trigger_manager.triggers:
+                for eff in tr.effects:
+                    if eff.effect_type == EffectId.CREATE_OBJECT and eff.source_player in ai_players:
+                        self.assertIn(eff.object_list_unit_id, ENEMY_UNIT_REGISTRY, f"{p_cnt}P {tr.name} nieznane ID {eff.object_list_unit_id}!")
+
+            kg_ids = set()
+            for w_num in range(6, 15):
+                t_clk = t_map[f"03_KG_W{w_num:02d}_Clock"]
+                self.assertEqual((t_clk.enabled, t_clk.looping, t_clk.conditions[0].timer), (1, 0, wave_map[w_num].wave_sec))
+                kg_ids.add(t_clk.trigger_id)
+
+            for tier_key, tier_label in (("early", "Early"), ("late", "Late")):
+                scaled_base = scale_comp_by_factor(KHAN_GUARD_COMPS[tier_key], profile.horde_scale)
+                for lvl, tag in ((-2, "M2"), (-1, "M1"), (0, "0"), (1, "P1"), (2, "P2")):
+                    tr_d = t_map[f"03_KG_{tier_label}_Diff_{tag}"]
+                    kg_ids.add(tr_d.trigger_id)
+                    exp_cnt = sum(cnt for _, cnt in scale_comp_for_level(scaled_base, lvl))
+                    creates = [e for e in tr_d.effects if e.effect_type == EffectId.CREATE_OBJECT and e.source_player == PlayerId.EIGHT.value]
+                    self.assertEqual(len(creates), exp_cnt)
+
+            for s_key in ("G1_North", "G1_East", "G2_Snipers", "G2_Mages", "G3_North", "G3_East"):
+                deact_s = {e.trigger_id for e in t_map[f"05_Settlement_Destroyed_{s_key}"].effects if e.effect_type == EffectId.DEACTIVATE_TRIGGER}
+                self.assertTrue(kg_ids.isdisjoint(deact_s), f"{s_key} nie moze wylaczac Gwardii Chana!")
+
+            deact_07a = {e.trigger_id for e in t_map["07a_All_Settlements_Destroyed_Boss_Warning"].effects if e.effect_type == EffectId.DEACTIVATE_TRIGGER}
+            self.assertTrue(kg_ids.issubset(deact_07a), "07a musi wylaczac Gwardie Chana!")
+
+    def test_r19_final_boss_vanguard_triple_flare_and_beacon(self):
+        """Weryfikuje wzmocnienie Subotaia (6500 HP, 10/12), podloge skali bossa, Przednia Straz 30s, ostrzezenie 45s, potrojna flare 07b i petle 07b_Boss_Beacon_15s."""
+        for p_cnt in (4, 3, 2):
+            sc = self.scenarios[p_cnt]
+            profile = VARIANT_PROFILES[p_cnt]
+            t_map = {t.name: t for t in sc.trigger_manager.triggers}
+            boss_scale = max(profile.horde_scale, profile.boss_scale_floor)
+
+            t_07a = t_map["07a_All_Settlements_Destroyed_Boss_Warning"]
+            t_07a2 = t_map["07a2_Boss_Vanguard_Flanks_30s"]
+            t_07a3 = t_map["07a3_Boss_Warning_15s"]
+            t_07b = t_map["07b_Spawn_Final_Boss_Wave"]
+            t_beacon = t_map["07b_Boss_Beacon_15s"]
+            t_07d = t_map["07d_Victory_Final_Boss_Defeated"]
+
+            self.assertTrue(any(e.effect_type == EffectId.PLAY_SOUND and e.sound_name == SOUND_BOSS_HORN for e in t_07a.effects))
+            self.assertEqual(t_07a2.conditions[0].timer, 30)
+            self.assertEqual(t_07a3.conditions[0].timer, 45)
+            self.assertTrue(any(e.effect_type == EffectId.PLAY_SOUND and e.sound_name == SOUND_ALARM for e in t_07a2.effects))
+
+            flank_unit_cnt = sum(cnt for _, cnt in scale_comp_by_factor([(UnitInfo.PALADIN.ID, 10), (UnitInfo.HEAVY_CAVALRY_ARCHER.ID, 10), (UnitInfo.SIEGE_RAM.ID, 2)], boss_scale))
+            p8_07a2 = [e for e in t_07a2.effects if e.effect_type == EffectId.CREATE_OBJECT and e.source_player == PlayerId.EIGHT.value]
+            self.assertEqual(len(p8_07a2), 2 * flank_unit_cnt)
+
+            exp_boss_col = scale_comp_by_factor([(FINAL_BOSS_HERO_ID, 1), (ELITE_BATTLE_ELEPHANT_ID, 6), (UnitInfo.PALADIN.ID, 16), (UnitInfo.SIEGE_RAM.ID, 4)], boss_scale)
+            p8_07b = [e for e in t_07b.effects if e.effect_type == EffectId.CREATE_OBJECT and e.source_player == PlayerId.EIGHT.value]
+            self.assertEqual(len(p8_07b), sum(cnt for _, cnt in exp_boss_col))
+            self.assertTrue(any(e.effect_type == EffectId.PLAY_SOUND and e.sound_name == SOUND_BOSS_HORN for e in t_07b.effects))
+            flares_07b = [e for e in t_07b.effects if e.effect_type == EffectId.CREATE_OBJECT and e.object_list_unit_id == FLARE_UNIT_ID and (e.location_x, e.location_y) == (116, 114)]
+            self.assertEqual(len(flares_07b), 3 * p_cnt)
+            reveals_07b = [e for e in t_07b.effects if e.effect_type == EffectId.CREATE_OBJECT and e.object_list_unit_id == TEMP_MAP_REVEAL_ID and (e.location_x, e.location_y) == (116, 114)]
+            self.assertEqual(len(reveals_07b), p_cnt)
+
+            self.assertEqual((t_beacon.enabled, t_beacon.looping), (0, 1))
+            self.assertTrue(any(c.condition_type == ConditionId.TIMER and c.timer == 15 for c in t_beacon.conditions))
+            self.assertTrue(any(c.condition_type == ConditionId.OBJECTS_IN_AREA and c.object_list == FINAL_BOSS_HERO_ID and c.object_state == ObjectState.ALIVE.value for c in t_beacon.conditions))
+            self.assertEqual(len([e for e in t_beacon.effects if e.effect_type == EffectId.CREATE_OBJECT and e.object_list_unit_id == FLARE_UNIT_ID]), p_cnt)
+            self.assertIn(t_beacon.trigger_id, {e.trigger_id for e in t_07d.effects if e.effect_type == EffectId.DEACTIVATE_TRIGGER})
 
 
 if __name__ == "__main__":

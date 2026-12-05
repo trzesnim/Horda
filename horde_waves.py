@@ -28,6 +28,7 @@ from horde_config import (
     ATTR_SEARCH_RADIUS,
     ATTR_WORK_RATE,
     BALANCE,
+    COURIER_ROUTE_SECTORS,
     COURIER_ROUTES,
     COURIER_UNIT_ID,
     ELITE_BATTLE_ELEPHANT_ID,
@@ -40,6 +41,7 @@ from horde_config import (
     FORTIFIED_PALISADE_ID,
     HUSSAR_ID,
     IMAM_UNIT_ID,
+    KHAN_GUARD_COMPS,
     MAIN_THRUST_BASKETS,
     MAP_REVEALER_ID,
     MAP_SIZE,
@@ -51,6 +53,7 @@ from horde_config import (
     RES_FOOD,
     RES_GOLD,
     SIEGE_ONAGER_ID,
+    SOUND_ALARM,
     TECH_ARBALESTER,
     TECH_ARCHITECTURE,
     TECH_BALLISTICS,
@@ -82,6 +85,7 @@ from horde_config import (
     TECH_SCALE_MAIL,
     TECH_SIEGE_ENGINEERS,
     TECH_SQUIRES,
+    TEMP_MAP_REVEAL_ID,
     get_wave_definitions,
     scale_eco_reward,
 )
@@ -155,6 +159,8 @@ def send_highlight_chat(
     flare_x: int | None = None,
     flare_y: int | None = None,
     recipients: list[PlayerId] | None = None,
+    reveal: bool = False,
+    sound_name: str | None = None,
 ):
     if recipients is None:
         recipients = [PlayerId.ONE, PlayerId.TWO, PlayerId.THREE, PlayerId.FOUR]
@@ -165,19 +171,30 @@ def send_highlight_chat(
             message=f"{color_tag}{message}",
         )
         if flare_x is not None and flare_y is not None:
-            if hasattr(trigger.new_effect, "flare"):
-                safe_call(
-                    trigger.new_effect.flare,
-                    source_player=h_p,
-                    location_x=flare_x,
-                    location_y=flare_y,
-                )
             safe_call(
                 trigger.new_effect.create_object,
                 object_list_unit_id=FLARE_UNIT_ID,
                 source_player=h_p,
                 location_x=flare_x,
                 location_y=flare_y,
+                disable_sound=0,
+            )
+            if reveal:
+                safe_call(
+                    trigger.new_effect.create_object,
+                    object_list_unit_id=TEMP_MAP_REVEAL_ID,
+                    source_player=h_p,
+                    location_x=flare_x,
+                    location_y=flare_y,
+                )
+        if sound_name is not None:
+            safe_call(
+                trigger.new_effect.play_sound,
+                source_player=h_p,
+                location_x=(flare_x if flare_x is not None else 54),
+                location_y=(flare_y if flare_y is not None else 146),
+                global_sound=1,
+                sound_name=sound_name,
             )
 
 
@@ -556,6 +573,10 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
     ally_players = ctx["ally_players"]
     balance_king = ctx["balance_king"]
     east_breach_trees = ctx["east_breach_trees"]
+    g2_mages_key_bldgs = ctx["g2_mages_key_bldgs"]
+    g2_snipers_key_bldgs = ctx["g2_snipers_key_bldgs"]
+    g3_east_flank_castles = ctx["g3_east_flank_castles"]
+    g3_north_flank_castles = ctx["g3_north_flank_castles"]
     gate_center = ctx["gate_center"]
     gate_east = ctx["gate_east"]
     gate_north = ctx["gate_north"]
@@ -568,6 +589,7 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
     q2_bldg = ctx["q2_bldg"]
     q2_pos = ctx["q2_pos"]
     q3_bldg = ctx["q3_bldg"]
+    q3_key_keeps = ctx["q3_key_keeps"]
     q3_pos = ctx["q3_pos"]
     q4_bldg = ctx["q4_bldg"]
     q4_pos = ctx["q4_pos"]
@@ -592,6 +614,7 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
         "var_gate_north",
         "var_gate_center",
         "var_gate_east",
+        "var_settlements_cleared",
     )
     ctx["variables"] = {
         v_name: tm.add_variable(v_name).variable_id
@@ -726,13 +749,23 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
         (q1_bldg, "Q1: Karawanseraj (Buduje Mur Handlowy, +30 Pop, +20% Eko)"),
         (q2_bldg, "Q2: Klif Artylerii (+2 Zasiegu, +4 Ataku, Szybkosc)"),
         (q3_bldg, "Q3: Skarbiec (+20 Pop i Duzy Staly Dochod)"),
+        (q3_key_keeps[0], "Q3: Baszta Oslonowa Pln. (Cel Kluczowy)"),
+        (q3_key_keeps[1], "Q3: Baszta Oslonowa Pld. (Cel Kluczowy)"),
         (q4_bldg, "Q4: Krwawy Oltarz (+30% HP Armii i +40% Produkcji)"),
         (s_g1_north, "G1 Polnocny (Berserkerzy i Petardy)"),
         (s_g1_east,  "G1 Wschodni (Huskarlowie i Wielblady)"),
         (s_g2_snipers, "G2 Akademia (Snajperzy, Mozdzierze i Saperzy)"),
+        (g2_snipers_key_bldgs[0], "G2 Akademia - Strzelnica (Cel Kluczowy)"),
+        (g2_snipers_key_bldgs[1], "G2 Akademia - Skryptorium (Cel Kluczowy)"),
         (s_g2_mages,   "G2 Klasztor (Arcymagowie i Szakale)"),
+        (g2_mages_key_bldgs[0], "G2 Klasztor - Strzelnica Zakonu (Cel Kluczowy)"),
+        (g2_mages_key_bldgs[1], "G2 Klasztor - Kaplica Magow (Cel Kluczowy)"),
         (s_g3_north, "G3 Cytadela Pln. (Zelazne Slonie-Tanki)"),
+        (g3_north_flank_castles[0], "G3 Pln. - Zamek Boczny Zach. (Zniszcz przed Centralnym!)"),
+        (g3_north_flank_castles[1], "G3 Pln. - Zamek Boczny Wsch. (Zniszcz przed Centralnym!)"),
         (s_g3_east,  "G3 Cytadela Wsch. (Slonie Wsch. i Rajdy Handlowe)"),
+        (g3_east_flank_castles[0], "G3 Wsch. - Zamek Boczny Zach. (Zniszcz przed Centralnym!)"),
+        (g3_east_flank_castles[1], "G3 Wsch. - Zamek Boczny Wsch. (Zniszcz przed Centralnym!)"),
     ]
     for b_unit, label_text in building_labels:
         safe_call(
@@ -743,7 +776,7 @@ def setup_init_aura_and_waves(scenario, ctx: dict) -> None:
 
     send_highlight_chat(
         t_init, "<YELLOW>",
-        f"=== KRONIKI RUBIEZY v7.2.1 ({variant.player_count}P) === Inzynier Balansu P1 czeka w Sanktuarium (4, 138), a Kwatermistrz P2 w komnacie (4, 164) [od 10:00]! W panelu Celow (Objectives) dziala ZEGAR FALI, wywiad Glownego Uderzenia oraz skrot zasad TL;DR!",
+        f"=== KRONIKI RUBIEZY v7.3.0 ({variant.player_count}P) === Inzynier Balansu P1 czeka w Sanktuarium (4, 138), a Kwatermistrz P2 w komnacie (4, 164) [od 10:00]! W panelu Celow (Objectives) dziala ZEGAR FALI, wywiad Glownego Uderzenia oraz skrot zasad TL;DR!",
         recipients=human_players,
     )
 
@@ -1698,10 +1731,11 @@ def setup_main_thrust_system(tm, ctx: dict) -> dict:
 
 def setup_khan_courier_system(tm, ctx: dict) -> list:
     """
-    Kurier Chana (v7.2.1 / R18):
-    - Wyrusza 47s po falach F5, F7, F9, F11, F13 jedną z 3 czystych tras (`RELIC_CART` P8).
-    - Przechwycenie w 3 minuty ustawia `var_thrust_cancelled = 1` (anulując najbliższe Główne Uderzenie)
-      oraz przyznaje graczom ludzkim po +200Złota i +200Żywności (× `eco_reward_mult`).
+    Kurier Chana (v7.3.0 / R19):
+    - Wyrusza 47s po falach F5, F7, F9, F11, F13 jedną z 3 czystych tras (`RELIC_CART` P8, prędkość 0.48).
+    - Sygnalizowany 3 pingami z odsłonięciem mgły (`0s`, `45s`, `90s`) oraz nazwą sektora.
+    - Przechwycenie w 190s ustawia `var_thrust_cancelled = 1` (anulując najbliższe Główne Uderzenie)
+      oraz przyznaje graczom ludzkim po +200 Złota i +200 Żywności (× `eco_reward_mult`).
     """
     var_courier_route = ctx["variables"]["var_courier_route"]
     var_thrust_cancelled = ctx["variables"]["var_thrust_cancelled"]
@@ -1727,12 +1761,12 @@ def setup_khan_courier_system(tm, ctx: dict) -> list:
             tm.add_trigger(f"{prefix}_Route_{r_id}", enabled=False, looping=False)
             for r_id in (1, 2, 3)
         ]
-        t_flares_60 = [
-            tm.add_trigger(f"{prefix}_Flare60_R{r_id}", enabled=False, looping=False)
+        t_flares_45 = [
+            tm.add_trigger(f"{prefix}_Flare45_R{r_id}", enabled=False, looping=False)
             for r_id in (1, 2, 3)
         ]
-        t_flares_120 = [
-            tm.add_trigger(f"{prefix}_Flare120_R{r_id}", enabled=False, looping=False)
+        t_flares_90 = [
+            tm.add_trigger(f"{prefix}_Flare90_R{r_id}", enabled=False, looping=False)
             for r_id in (1, 2, 3)
         ]
         t_confirm = tm.add_trigger(f"{prefix}_Confirm", enabled=False, looping=False)
@@ -1746,8 +1780,8 @@ def setup_khan_courier_system(tm, ctx: dict) -> list:
         episode_triggers = [
             t_start,
             *t_routes,
-            *t_flares_60,
-            *t_flares_120,
+            *t_flares_45,
+            *t_flares_90,
             t_confirm,
             *t_reached,
             t_timeout,
@@ -1768,8 +1802,10 @@ def setup_khan_courier_system(tm, ctx: dict) -> list:
         for idx, r_id in enumerate((1, 2, 3)):
             pts = COURIER_ROUTES[r_id]
             sx, sy = pts[0]
-            mid_x, mid_y = pts[len(pts) // 2]
+            mid_x, mid_y = pts[2]
+            q3_x, q3_y = pts[3]
             ex, ey = pts[-1]
+            sector = COURIER_ROUTE_SECTORS[r_id]
 
             t_r = t_routes[idx]
             safe_call(
@@ -1813,20 +1849,21 @@ def setup_khan_courier_system(tm, ctx: dict) -> list:
                 )
 
             safe_call(t_r.new_effect.activate_trigger, trigger_id=t_reached[idx].trigger_id)
-            safe_call(t_r.new_effect.activate_trigger, trigger_id=t_flares_60[idx].trigger_id)
-            safe_call(t_r.new_effect.activate_trigger, trigger_id=t_flares_120[idx].trigger_id)
+            safe_call(t_r.new_effect.activate_trigger, trigger_id=t_flares_45[idx].trigger_id)
+            safe_call(t_r.new_effect.activate_trigger, trigger_id=t_flares_90[idx].trigger_id)
             send_highlight_chat(
                 t_r,
                 "<YELLOW>",
-                "[KURIER CHANA] Zwiadowcy wykryli wóz z rozkazami Hordy! Przechwyć go w 3 minuty, by anulować następne Główne Uderzenie!",
+                f"[KURIER CHANA - SEKTOR {sector}] Zwiadowcy wykryli wóz z rozkazami Hordy! Przechwyć go w 190 s, by anulować następne Główne Uderzenie!",
                 flare_x=sx,
                 flare_y=sy,
                 recipients=human_players,
+                reveal=True,
             )
 
             for t_fl, delay_s, fx, fy in (
-                (t_flares_60[idx], 60, mid_x, mid_y),
-                (t_flares_120[idx], 120, ex, ey),
+                (t_flares_45[idx], 45, mid_x, mid_y),
+                (t_flares_90[idx], 90, q3_x, q3_y),
             ):
                 safe_call(t_fl.new_condition.timer, timer=delay_s)
                 safe_call(
@@ -1843,10 +1880,11 @@ def setup_khan_courier_system(tm, ctx: dict) -> list:
                 send_highlight_chat(
                     t_fl,
                     "<YELLOW>",
-                    "[KURIER CHANA] Zwiadowcy wykryli wóz z rozkazami Hordy! Przechwyć go w 3 minuty, by anulować następne Główne Uderzenie!",
+                    f"[KURIER CHANA - SEKTOR {sector}] Wóz z rozkazami Hordy wciąż w drodze ({delay_s}s) — przechwyć go!",
                     flare_x=fx,
                     flare_y=fy,
                     recipients=human_players,
+                    reveal=True,
                 )
 
             t_re = t_reached[idx]
@@ -1861,7 +1899,7 @@ def setup_khan_courier_system(tm, ctx: dict) -> list:
                 area_y2=min(MAP_SIZE - 1, ey + 4),
                 quantity=1,
             )
-            for deact_tr in [t_killed, t_confirm, t_timeout, *t_reached, *t_flares_60, *t_flares_120]:
+            for deact_tr in [t_killed, t_confirm, t_timeout, *t_reached, *t_flares_45, *t_flares_90]:
                 safe_call(t_re.new_effect.deactivate_trigger, trigger_id=deact_tr.trigger_id)
             safe_call(
                 t_re.new_effect.remove_object,
@@ -1875,7 +1913,7 @@ def setup_khan_courier_system(tm, ctx: dict) -> list:
             send_highlight_chat(
                 t_re,
                 "<ORANGE>",
-                "[KURIER CHANA] Wóz z rozkazami dotarł do obozu Hordy — następne Główne Uderzenie pozostaje aktywne!",
+                f"[KURIER CHANA - SEKTOR {sector}] Wóz z rozkazami dotarł do obozu Hordy — następne Główne Uderzenie pozostaje aktywne!",
                 flare_x=ex,
                 flare_y=ey,
                 recipients=human_players,
@@ -1895,7 +1933,7 @@ def setup_khan_courier_system(tm, ctx: dict) -> list:
         safe_call(t_confirm.new_effect.activate_trigger, trigger_id=t_killed.trigger_id)
 
         safe_call(t_timeout.new_condition.timer, timer=BALANCE["courier_timeout_sec"])
-        for deact_tr in [t_killed, t_confirm, *t_reached, *t_flares_60, *t_flares_120]:
+        for deact_tr in [t_killed, t_confirm, *t_reached, *t_flares_45, *t_flares_90]:
             safe_call(t_timeout.new_effect.deactivate_trigger, trigger_id=deact_tr.trigger_id)
         safe_call(
             t_timeout.new_effect.remove_object,
@@ -1919,7 +1957,7 @@ def setup_khan_courier_system(tm, ctx: dict) -> list:
             quantity=1,
             inverted=1,
         )
-        for deact_tr in [t_timeout, *t_reached, *t_flares_60, *t_flares_120]:
+        for deact_tr in [t_timeout, *t_reached, *t_flares_45, *t_flares_90]:
             safe_call(t_killed.new_effect.deactivate_trigger, trigger_id=deact_tr.trigger_id)
         safe_call(
             t_killed.new_effect.change_variable,
@@ -1945,11 +1983,11 @@ def setup_khan_courier_system(tm, ctx: dict) -> list:
 
 def setup_gate_overload_alerts(tm, ctx: dict) -> list:
     """
-    Alerty Przeciążenia Bramy (v7.2.1 / R18):
-    - Startery `5s / 7s / 9s` uruchamiają pętle `timer=30` (zawsze w `:05/:35`, `:07/:37`, `:09/:39`,
+    Alerty Przeciążenia Bramy (v7.3.0 / R19):
+    - Startery `5s / 13s / 19s` uruchamiają pętle `timer=30` (zawsze w `:05/:35`, `:13/:43`, `:19/:49`,
       zero kolizji z `:00/:30` fal) zliczające `P5-P8` w strefie bramy przez `count_units_into_variable`.
-    - Przekroczenie progu (`4P: >=35`, `3P: >=28`, `2P: >=22`) uruchamia alarm SOS, flarę,
-      dźwięk i cooldown `60s`.
+    - Przekroczenie progu (`4P: >=35`, `3P: >=28`, `2P: >=22`) uruchamia alarm SOS, flarę 274,
+      dźwięk `SOUND_ALARM` i cooldown `60s`.
     """
     ai_players = ctx["ai_players"]
     human_players = ctx["human_players"]
@@ -2011,15 +2049,6 @@ def setup_gate_overload_alerts(tm, ctx: dict) -> list:
         )
         safe_call(t_fire.new_effect.deactivate_trigger, trigger_id=t_count.trigger_id)
         safe_call(t_fire.new_effect.activate_trigger, trigger_id=t_cd.trigger_id)
-        for h_p in human_players:
-            safe_call(
-                t_fire.new_effect.play_sound,
-                source_player=h_p,
-                location_x=gx,
-                location_y=gy,
-                global_sound=1,
-                sound_name="Play_Tribute_Received",
-            )
         send_highlight_chat(
             t_fire,
             "<RED>",
@@ -2027,6 +2056,7 @@ def setup_gate_overload_alerts(tm, ctx: dict) -> list:
             flare_x=gx,
             flare_y=gy,
             recipients=human_players,
+            sound_name=SOUND_ALARM,
         )
 
         safe_call(t_cd.new_condition.timer, timer=BALANCE["gate_alert_cooldown_sec"])
@@ -2036,3 +2066,59 @@ def setup_gate_overload_alerts(tm, ctx: dict) -> list:
 
     ctx["gate_alert_triggers"] = all_alert_triggers
     return all_alert_triggers
+
+
+def setup_khan_guard_system(tm, ctx: dict) -> list:
+    """
+    Stała Gwardia Chana (v7.3.0 / R19):
+    - Towarzyszy falom W06–W14 na Bramie Centralnej `(116, 114) -> (54, 146)` jako oddział `PlayerId.EIGHT`.
+    - NIE jest wyłączana przez pojedyncze Settlementy — wygasza ją dopiero finał `07a_All_Settlements_Destroyed_Boss_Warning`.
+    """
+    state_markers = ctx["state_markers"]
+    horde_scale = ctx["variant"].horde_scale
+    diff_tags = {-2: "M2", -1: "M1", 0: "0", 1: "P1", 2: "P2"}
+    wave_map = {w.wave_num: w for w in get_wave_definitions()}
+
+    kg_clocks: list[tuple[int, object]] = []
+    for w_num in range(6, 15):
+        t_clk = tm.add_trigger(f"03_KG_W{w_num:02d}_Clock", enabled=True, looping=False)
+        safe_call(t_clk.new_condition.timer, timer=wave_map[w_num].wave_sec)
+        kg_clocks.append((w_num, t_clk))
+
+    dispatchers_by_tier: dict[str, list] = {"early": [], "late": []}
+    for tier_key, tier_label in (("early", "Early"), ("late", "Late")):
+        scaled_base = scale_comp_by_factor(KHAN_GUARD_COMPS[tier_key], horde_scale)
+        tier_triggers = []
+        for lvl, tag in diff_tags.items():
+            t_disp = tm.add_trigger(f"03_KG_{tier_label}_Diff_{tag}", enabled=False, looping=False)
+            safe_call(
+                t_disp.new_condition.trigger_active,
+                trigger_id=state_markers[lvl].trigger_id,
+            )
+            add_spawn_and_attack_effect(
+                t_disp,
+                PlayerId.EIGHT,
+                scale_comp_for_level(scaled_base, lvl),
+                spawn_x=116,
+                spawn_y=114,
+                target_x=54,
+                target_y=146,
+            )
+            tier_triggers.append(t_disp)
+        for t_disp in tier_triggers:
+            for brother in tier_triggers:
+                safe_call(t_disp.new_effect.deactivate_trigger, trigger_id=brother.trigger_id)
+        dispatchers_by_tier[tier_key] = tier_triggers
+
+    for w_num, t_clk in kg_clocks:
+        tier_key = "early" if w_num <= 8 else "late"
+        for t_disp in dispatchers_by_tier[tier_key]:
+            safe_call(t_clk.new_effect.activate_trigger, trigger_id=t_disp.trigger_id)
+
+    all_kg_triggers = [
+        *(tr for _, tr in kg_clocks),
+        *dispatchers_by_tier["early"],
+        *dispatchers_by_tier["late"],
+    ]
+    ctx["khan_guard_triggers"] = all_kg_triggers
+    return all_kg_triggers

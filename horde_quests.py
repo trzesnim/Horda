@@ -38,6 +38,9 @@ from horde_config import (
     RES_GOLD,
     RES_STONE,
     RES_WOOD,
+    SOUND_ALARM,
+    SOUND_BOSS_HORN,
+    SOUND_TRIBUTE,
     TECH_BALLISTICS,
     TECH_CHEMISTRY,
     TECH_SIEGE_ENGINEERS,
@@ -47,6 +50,7 @@ from horde_config import (
 )
 from horde_waves import (
     add_enemy_combat_buff,
+    add_garrison_spawn_effect,
     add_player_resource,
     add_spawn_and_attack_effect,
     research_techs,
@@ -57,6 +61,7 @@ from horde_waves import (
     set_as_objective,
     setup_gate_overload_alerts,
     setup_khan_courier_system,
+    setup_khan_guard_system,
     setup_main_thrust_system,
 )
 
@@ -115,13 +120,13 @@ def setup_wave_countdown_timer(tm, ctx: dict | None = None) -> tuple[list, objec
     p_count = variant.player_count if variant is not None else 4
 
     if p_count == 4:
-        tldr_cel = "[TL;DR - ZASADY W 30 SEKUND] Bron Cytadeli P2 (54,146; 6000 HP, ponizej 40% Ostatnia Reduta +1000 HP i 12 obroncow!) - jej utrata to porazka! Wyjdz za mury, zniszcz 6 Twierdz Hordy (G1-G3), a po 60s zgladz Wielkiego Chana Subotaia (4500 HP) przed Brama Centralna."
+        tldr_cel = "[TL;DR - ZASADY W 30 SEKUND] Bron Cytadeli P2 (54,146; 6000 HP, ponizej 40% Ostatnia Reduta +1000 HP i 12 obroncow!) - jej utrata to porazka! Wyjdz za mury, zniszcz 6 Twierdz Hordy (G1-G3), a po Przedniej Strazy (30s) zgladz Wielkiego Chana Subotaia (6500 HP) przed Brama Centralna."
         tldr_role = "ROLE GRACZY: P1 (Niebieski) = Brama Centralna + Krol w Sanktuarium (4,138) (-2..+2). P2 (Czerwony) = Cytadela, handel, obrona chlopow przed Szakalami + Kwatermistrz (4,164) od 10:00 co 4 min (Autopilot po 107s daje 60% Eko). P3 (Zielony) = Brama Polnocna (52:00 alarm, 54:00 wylom!). P4 (Zolty) = Brama Wschodnia (74:00 alarm, 76:00 wylom!) + szlak handlowy."
     elif p_count == 3:
-        tldr_cel = "[TL;DR - ZASADY W 30 SEKUND] Bron Cytadeli Sojusznika P4 (54,146; 6000 HP, ponizej 40% Ostatnia Reduta +1000 HP i 12 obroncow!) - jej utrata to porazka! Wyjdz za mury, zniszcz 6 Twierdz Hordy (G1-G3), a po 60s zgladz Wielkiego Chana Subotaia (4500 HP) przed Brama Centralna."
+        tldr_cel = "[TL;DR - ZASADY W 30 SEKUND] Bron Cytadeli Sojusznika P4 (54,146; 6000 HP, ponizej 40% Ostatnia Reduta +1000 HP i 12 obroncow!) - jej utrata to porazka! Wyjdz za mury, zniszcz 6 Twierdz Hordy (G1-G3), a po Przedniej Strazy (30s) zgladz Wielkiego Chana Subotaia (6500 HP) przed Brama Centralna."
         tldr_role = "ROLE GRACZY (3P): P1 (Niebieski) = Centrum (76,124), Brama Centralna + Sanktuarium (4,138) (-2..+2). P2 (Czerwony) = Wschod (76,166), Brama Wschodnia, Mur Q1, handel + Kwatermistrz (4,164) od 10:00 co 4 min (Autopilot 107s = 60% Eko). P3 (Zielony) = Polnoc (32,122), Brama Polnocna (52:00 alarm, 54:00 wylom!) + Q2. P4 (Zolty - Pasywne AI) = Straz Cytadeli (limit 12) + Market (46,148)."
     else:
-        tldr_cel = "[TL;DR - ZASADY W 30 SEKUND] Bron Cytadeli Sojusznika P4 (54,146; 6000 HP, ponizej 40% Ostatnia Reduta +1000 HP i 12 obroncow!) - jej utrata to porazka! Wyjdz za mury, zniszcz 6 Twierdz Hordy (G1-G3), a po 60s zgladz Wielkiego Chana Subotaia (4500 HP) przed Brama Centralna."
+        tldr_cel = "[TL;DR - ZASADY W 30 SEKUND] Bron Cytadeli Sojusznika P4 (54,146; 6000 HP, ponizej 40% Ostatnia Reduta +1000 HP i 12 obroncow!) - jej utrata to porazka! Wyjdz za mury, zniszcz 6 Twierdz Hordy (G1-G3), a po Przedniej Strazy (30s) zgladz Wielkiego Chana Subotaia (6500 HP) przed Brama Centralna."
         tldr_role = "ROLE GRACZY (2P): P1 (Niebieski) = Centrum (76,124), Brama Centralna + wsparcie Polnocy + Sanktuarium (4,138). P2 (Czerwony) = Wschod (76,166), Brama Wschodnia, Mur Q1, handel + Kwatermistrz (4,164) od 10:00 co 4 min (Autopilot 107s = 60% Eko). P3 (Zielony - Pasywne AI) = Garnizon Polnocny (Zamek 48,110 + 2 Wieze, limit 14). P4 (Zolty - Pasywne AI) = Straz Cytadeli (limit 10) + Market (46,148)."
 
     tldr_modal_defs = [
@@ -131,7 +136,7 @@ def setup_wave_countdown_timer(tm, ctx: dict | None = None) -> tuple[list, objec
             "00_TLDR_Modal_3_Wyprawy",
             208,
             False,
-            "WYPRAWY I WYWIAD: Od F5-F14 na -83s przed fala losuje sie GLOWNE UDERZENIE (flara + baner), a po F5/F7/F9/F11/F13 jedzie KURIER CHANA (przechwycenie w 3 min anuluje Glowne Uderzenie!). Zburzenie Settlementu (G1-G3) daje surowce i wylacza jego fale/jednostki; Questy (Q1-Q4) daja stale bonusy (w Q2 rozbij 2 Baszty Bombardowe!).",
+            "WYPRAWY I WYWIAD: Od F5-F14 na -83s przed fala losuje sie GLOWNE UDERZENIE (flara + baner), w F6-F14 naciera GWARDIA CHANA P8, a po F5/F7/F9/F11/F13 jedzie KURIER CHANA (0.48, 3 pingi z odslona 0/45/90s; zabicie anuluje Glowne Uderzenie!). Q3 i G2 wymagaja 3 kluczowych budynkow + oczyszczenia obozu; G3 wymaga 3 Zamkow (boczne daja Centralnemu tarcze +250 HP/2s!) + oczyszczenia obozu!",
         ),
         (
             "00_TLDR_Modal_4_Wrogowie",
@@ -371,9 +376,14 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
     deep_target_north = ctx["deep_target_north"]
     endless_triggers = ctx["endless_triggers"]
     escalation_triggers = ctx["escalation_triggers"]
+    g2_mages_key_bldgs = ctx["g2_mages_key_bldgs"]
+    g2_snipers_key_bldgs = ctx["g2_snipers_key_bldgs"]
+    g3_east_flank_castles = ctx["g3_east_flank_castles"]
+    g3_north_flank_castles = ctx["g3_north_flank_castles"]
     global_shielded_units = ctx["global_shielded_units"]
     human_players = ctx["human_players"]
     mage_aura_triggers = ctx["mage_aura_triggers"]
+    occupied_tiles = ctx["occupied_tiles"]
     p2_qm_pads = ctx["p2_qm_pads"]
     p_coords = ctx["p_coords"]
     q1_bldg = ctx["q1_bldg"]
@@ -382,6 +392,7 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
     q2_bombard_towers = ctx["q2_bombard_towers"]
     q2_pos = ctx["q2_pos"]
     q3_bldg = ctx["q3_bldg"]
+    q3_key_keeps = ctx["q3_key_keeps"]
     q3_pos = ctx["q3_pos"]
     q4_bldg = ctx["q4_bldg"]
     q4_pos = ctx["q4_pos"]
@@ -624,6 +635,63 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
     setup_main_thrust_system(tm, ctx)
     setup_khan_courier_system(tm, ctx)
     setup_gate_overload_alerts(tm, ctx)
+    setup_khan_guard_system(tm, ctx)
+
+    def add_camp_local_relief(
+        camp_tag: str,
+        owner: PlayerId,
+        cx: int,
+        cy: int,
+        core_unit,
+        escort_units: list,
+        core_hp_thresh: int,
+        base_comp: list[tuple[int, int]],
+        warn_msg: str,
+    ) -> list:
+        t_rel_spawn = tm.add_trigger(f"06c_Relief_{camp_tag}_Spawn", enabled=False, looping=False)
+        t_det_hp = tm.add_trigger(f"06c_Relief_{camp_tag}_Trig_CoreHP", enabled=True, looping=False)
+        t_det_e1 = tm.add_trigger(f"06c_Relief_{camp_tag}_Trig_Esc1", enabled=True, looping=False)
+        t_det_e2 = tm.add_trigger(f"06c_Relief_{camp_tag}_Trig_Esc2", enabled=True, looping=False)
+        detectors = [t_det_hp, t_det_e1, t_det_e2]
+
+        safe_call(
+            t_det_hp.new_condition.object_hp,
+            unit_object=core_unit.reference_id,
+            comparison=Comparison.LESS,
+            quantity=core_hp_thresh,
+        )
+        safe_call(
+            t_det_hp.new_condition.object_hp,
+            unit_object=core_unit.reference_id,
+            comparison=Comparison.LARGER,
+            quantity=0,
+        )
+        safe_call(t_det_e1.new_condition.destroy_object, unit_object=escort_units[0].reference_id)
+        safe_call(t_det_e2.new_condition.destroy_object, unit_object=escort_units[1].reference_id)
+
+        for d_tr in detectors:
+            safe_call(d_tr.new_effect.activate_trigger, trigger_id=t_rel_spawn.trigger_id)
+            for other_d in detectors:
+                safe_call(d_tr.new_effect.deactivate_trigger, trigger_id=other_d.trigger_id)
+
+        add_garrison_spawn_effect(
+            t_rel_spawn,
+            owner,
+            scale_comp_by_factor(base_comp, horde_scale),
+            cx=cx,
+            cy=cy,
+            occupied_tiles=occupied_tiles,
+        )
+        send_highlight_chat(
+            t_rel_spawn,
+            "<ORANGE>",
+            warn_msg,
+            flare_x=cx,
+            flare_y=cy,
+            recipients=human_players,
+            sound_name=SOUND_ALARM,
+        )
+        return [t_rel_spawn, *detectors]
 
     # ==============================================================================
     # 10. LOGIKA 4 QUESTÓW (POJEDYNCZE TARGOWISKO W PRAWYM ROGU + 10-KRATKOWY SZLAK)
@@ -802,11 +870,38 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
         recipients=human_players,
     )
 
-    # QUEST 3: Skarbiec Krasnoludów
+    # QUEST 3: Skarbiec Krasnoludów (Wielobudynkowy + Oczyszczenie Strefy + Lokalna Odsiecz)
     t_q3_unlock = tm.add_trigger("06a_Quest3_Siege_Vault_Unlock", enabled=True, looping=False)
-    set_as_objective(t_q3_unlock, "Q3 - Skarbiec (+20 Pop i Duzy Staly Dochod)", order=97)
+    set_as_objective(t_q3_unlock, "Q3 - Skarbiec (Krepost + 2 Baszty Zach. i oczysc oboz)", order=97)
     t_q3_trickle = tm.add_trigger("06b_Quest3_Passive_Resource_Trickle", enabled=False, looping=True)
     safe_call(t_q3_unlock.new_condition.destroy_object, unit_object=q3_bldg.reference_id)
+    for k_bldg in q3_key_keeps:
+        safe_call(t_q3_unlock.new_condition.destroy_object, unit_object=k_bldg.reference_id)
+    safe_call(
+        t_q3_unlock.new_condition.objects_in_area,
+        source_player=PlayerId.EIGHT,
+        object_type=ObjectType.MILITARY,
+        object_state=ObjectState.ALIVE,
+        area_x1=q3_pos[0] - 16,
+        area_y1=q3_pos[1] - 16,
+        area_x2=q3_pos[0] + 16,
+        area_y2=q3_pos[1] + 16,
+        quantity=4,
+        inverted=1,
+    )
+    q3_relief_triggers = add_camp_local_relief(
+        camp_tag="Quest3_SiegeVault",
+        owner=PlayerId.EIGHT,
+        cx=q3_pos[0],
+        cy=q3_pos[1],
+        core_unit=q3_bldg,
+        escort_units=q3_key_keeps,
+        core_hp_thresh=BALANCE["q3_relief_hp_threshold"],
+        base_comp=[(UnitInfo.HALBERDIER.ID, 8), (UnitInfo.HEAVY_CAMEL_RIDER.ID, 6)],
+        warn_msg="[ODSIEZ Q3 - SKARBIEC!] Zaalarmowany garnizon wzywa wsparcie antykawalerii do Skarbca (142, 118)!",
+    )
+    for rel_tr in q3_relief_triggers:
+        safe_call(t_q3_unlock.new_effect.deactivate_trigger, trigger_id=rel_tr.trigger_id)
     collapse_camp_buildings(t_q3_unlock, PlayerId.EIGHT, *q3_pos)
     safe_call(t_q3_unlock.new_effect.activate_trigger, trigger_id=t_q3_trickle.trigger_id)
     q3_gold = scale_eco_reward(600, eco_mult)
@@ -934,6 +1029,14 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
 
     t_qm_ready = tm.add_trigger("State_P2_QM_Ready", enabled=True, looping=False)
     safe_call(t_qm_ready.new_condition.timer, timer=999999)
+    t_qm_ready_banner = tm.add_trigger("06d_P2_QM_Ready_Banner", enabled=False, looping=False)
+    safe_call(t_qm_ready_banner.new_condition.timer, timer=999999)
+    set_as_objective(
+        t_qm_ready_banner,
+        "[KWATERMISTRZ P2: GOTOWY!] Wejdź Królem (4,164) na flagę Wojska lub Surowców",
+        order=107,
+        is_header=False,
+    )
 
     def build_quartermaster_tier(
         tier_tag: str,
@@ -950,6 +1053,7 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
 
         safe_call(t_cd.new_condition.timer, timer=240)
         safe_call(t_cd.new_effect.activate_trigger, trigger_id=t_qm_ready.trigger_id)
+        safe_call(t_cd.new_effect.activate_trigger, trigger_id=t_qm_ready_banner.trigger_id)
         safe_call(t_cd.new_effect.activate_trigger, trigger_id=t_mil.trigger_id)
         safe_call(t_cd.new_effect.activate_trigger, trigger_id=t_eco.trigger_id)
         safe_call(t_cd.new_effect.activate_trigger, trigger_id=t_auto.trigger_id)
@@ -959,7 +1063,7 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
             location_x=qm_cx,
             location_y=qm_cy,
             global_sound=1,
-            sound_name="Play_Tribute_Received",
+            sound_name=SOUND_TRIBUTE,
         )
         send_highlight_chat(
             t_cd,
@@ -1005,6 +1109,7 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
 
         def lock_to_cooldown(trig):
             safe_call(trig.new_effect.deactivate_trigger, trigger_id=t_qm_ready.trigger_id)
+            safe_call(trig.new_effect.deactivate_trigger, trigger_id=t_qm_ready_banner.trigger_id)
             safe_call(trig.new_effect.deactivate_trigger, trigger_id=t_mil.trigger_id)
             safe_call(trig.new_effect.deactivate_trigger, trigger_id=t_eco.trigger_id)
             safe_call(trig.new_effect.deactivate_trigger, trigger_id=t_auto.trigger_id)
@@ -1136,9 +1241,18 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
     safe_call(t_qm_tier2_20m.new_effect.deactivate_trigger, trigger_id=t_qm_auto_t1.trigger_id)
     safe_call(t_qm_tier2_20m.new_effect.deactivate_trigger, trigger_id=t_qm_cd_t1.trigger_id)
     safe_call(t_qm_tier2_20m.new_effect.activate_trigger, trigger_id=t_qm_ready.trigger_id)
+    safe_call(t_qm_tier2_20m.new_effect.activate_trigger, trigger_id=t_qm_ready_banner.trigger_id)
     safe_call(t_qm_tier2_20m.new_effect.activate_trigger, trigger_id=t_qm_mil_t2.trigger_id)
     safe_call(t_qm_tier2_20m.new_effect.activate_trigger, trigger_id=t_qm_eco_t2.trigger_id)
     safe_call(t_qm_tier2_20m.new_effect.activate_trigger, trigger_id=t_qm_auto_t2.trigger_id)
+    safe_call(
+        t_qm_tier2_20m.new_effect.play_sound,
+        source_player=qm_owner,
+        location_x=qm_cx,
+        location_y=qm_cy,
+        global_sound=1,
+        sound_name=SOUND_TRIBUTE,
+    )
     send_highlight_chat(
         t_qm_tier2_20m,
         "<AQUA>",
@@ -1155,9 +1269,18 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
     safe_call(t_qm_tier3_30m.new_effect.deactivate_trigger, trigger_id=t_qm_auto_t2.trigger_id)
     safe_call(t_qm_tier3_30m.new_effect.deactivate_trigger, trigger_id=t_qm_cd_t2.trigger_id)
     safe_call(t_qm_tier3_30m.new_effect.activate_trigger, trigger_id=t_qm_ready.trigger_id)
+    safe_call(t_qm_tier3_30m.new_effect.activate_trigger, trigger_id=t_qm_ready_banner.trigger_id)
     safe_call(t_qm_tier3_30m.new_effect.activate_trigger, trigger_id=t_qm_mil_t3.trigger_id)
     safe_call(t_qm_tier3_30m.new_effect.activate_trigger, trigger_id=t_qm_eco_t3.trigger_id)
     safe_call(t_qm_tier3_30m.new_effect.activate_trigger, trigger_id=t_qm_auto_t3.trigger_id)
+    safe_call(
+        t_qm_tier3_30m.new_effect.play_sound,
+        source_player=qm_owner,
+        location_x=qm_cx,
+        location_y=qm_cy,
+        global_sound=1,
+        sound_name=SOUND_TRIBUTE,
+    )
     send_highlight_chat(
         t_qm_tier3_30m,
         "<AQUA>",
@@ -1217,11 +1340,20 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
 
     t_unlock_qm_poi1 = tm.add_trigger("06d_Unlock_Quartermaster_And_PoI1_10m", enabled=True, looping=False)
     safe_call(t_unlock_qm_poi1.new_condition.timer, timer=600)
+    safe_call(t_unlock_qm_poi1.new_effect.activate_trigger, trigger_id=t_qm_ready_banner.trigger_id)
     safe_call(t_unlock_qm_poi1.new_effect.activate_trigger, trigger_id=t_qm_mil_t1.trigger_id)
     safe_call(t_unlock_qm_poi1.new_effect.activate_trigger, trigger_id=t_qm_eco_t1.trigger_id)
     safe_call(t_unlock_qm_poi1.new_effect.activate_trigger, trigger_id=t_qm_auto_t1.trigger_id)
     for t_poi1 in poi1_triggers:
         safe_call(t_unlock_qm_poi1.new_effect.activate_trigger, trigger_id=t_poi1.trigger_id)
+    safe_call(
+        t_unlock_qm_poi1.new_effect.play_sound,
+        source_player=qm_owner,
+        location_x=qm_cx,
+        location_y=qm_cy,
+        global_sound=1,
+        sound_name=SOUND_TRIBUTE,
+    )
     send_highlight_chat(
         t_unlock_qm_poi1,
         "<AQUA>",
@@ -1339,16 +1471,148 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
          117, 178, *deep_target_east),
     ]
 
+    var_settlements_cleared = ctx["variables"]["var_settlements_cleared"]
+    g2_key_map = {
+        "G2_Snipers": g2_snipers_key_bldgs,
+        "G2_Mages": g2_mages_key_bldgs,
+    }
+    g3_flank_map = {
+        "G3_North": g3_north_flank_castles,
+        "G3_East": g3_east_flank_castles,
+    }
+
     for s_key, s_owner, core_unit, obj_label, obj_order, grade, reward_res, g_hp, g_atk, counter_comp, sx, sy, ret_sx, ret_sy, ret_tx, ret_ty in settlement_defs:
         t_destroy = tm.add_trigger(f"05_Settlement_Destroyed_{s_key}", enabled=True, looping=False)
         set_as_objective(t_destroy, obj_label, order=obj_order)
         safe_call(t_destroy.new_condition.destroy_object, unit_object=core_unit.reference_id)
-        collapse_camp_buildings(t_destroy, s_owner, sx, sy)
+
+        if grade == 2:
+            key_bldgs = g2_key_map[s_key]
+            for kb in key_bldgs:
+                safe_call(t_destroy.new_condition.destroy_object, unit_object=kb.reference_id)
+            safe_call(
+                t_destroy.new_condition.objects_in_area,
+                source_player=s_owner,
+                object_type=ObjectType.MILITARY,
+                object_state=ObjectState.ALIVE,
+                area_x1=max(0, sx - 16),
+                area_y1=max(0, sy - 16),
+                area_x2=min(MAP_SIZE - 1, sx + 16),
+                area_y2=min(MAP_SIZE - 1, sy + 16),
+                quantity=4,
+                inverted=1,
+            )
+            g2_rel = add_camp_local_relief(
+                camp_tag=f"Settle_{s_key}",
+                owner=s_owner,
+                cx=sx,
+                cy=sy,
+                core_unit=core_unit,
+                escort_units=key_bldgs,
+                core_hp_thresh=BALANCE["g2_relief_hp_threshold"],
+                base_comp=[(UnitInfo.HALBERDIER.ID, 8), (UnitInfo.HEAVY_CAMEL_RIDER.ID, 6)],
+                warn_msg=f"[ODSIEZ {s_key}!] Zaatakowany obóz wzywa lokalną odsiecz antykawalerii!",
+            )
+            for rel_tr in g2_rel:
+                safe_call(t_destroy.new_effect.deactivate_trigger, trigger_id=rel_tr.trigger_id)
+        elif grade == 3:
+            flank_castles = g3_flank_map[s_key]
+            for fc in flank_castles:
+                safe_call(t_destroy.new_condition.destroy_object, unit_object=fc.reference_id)
+            safe_call(
+                t_destroy.new_condition.objects_in_area,
+                source_player=PlayerId.EIGHT,
+                object_type=ObjectType.MILITARY,
+                object_state=ObjectState.ALIVE,
+                area_x1=max(0, sx - 18),
+                area_y1=max(0, sy - 18),
+                area_x2=min(MAP_SIZE - 1, sx + 18),
+                area_y2=min(MAP_SIZE - 1, sy + 18),
+                quantity=4,
+                inverted=1,
+            )
+
+            t_g3_shield_loop = tm.add_trigger(f"05_{s_key}_Center_Shield_Loop", enabled=False, looping=True)
+            t_g3_shield_warn = tm.add_trigger(f"05_{s_key}_Center_Shield_Warn", enabled=True, looping=False)
+            t_g3_flanks_down = tm.add_trigger(f"05_{s_key}_Flank_Castles_Down", enabled=True, looping=False)
+
+            safe_call(t_g3_shield_loop.new_condition.timer, timer=2)
+            safe_call(
+                t_g3_shield_loop.new_effect.heal_object,
+                source_player=PlayerId.EIGHT,
+                object_list_unit_id=BuildingInfo.CASTLE.ID,
+                object_type=ObjectType.BUILDING,
+                area_x1=max(0, sx - 3),
+                area_y1=max(0, sy - 3),
+                area_x2=min(MAP_SIZE - 1, sx + 3),
+                area_y2=min(MAP_SIZE - 1, sy + 3),
+                quantity=BALANCE["g3_shield_heal"],
+            )
+
+            safe_call(
+                t_g3_shield_warn.new_condition.object_hp,
+                unit_object=core_unit.reference_id,
+                comparison=Comparison.LESS,
+                quantity=BALANCE["g3_shield_warn_hp"],
+            )
+            safe_call(
+                t_g3_shield_warn.new_condition.object_hp,
+                unit_object=core_unit.reference_id,
+                comparison=Comparison.LARGER,
+                quantity=0,
+            )
+            safe_call(t_g3_shield_warn.new_effect.activate_trigger, trigger_id=t_g3_shield_loop.trigger_id)
+            send_highlight_chat(
+                t_g3_shield_warn,
+                "<ORANGE>",
+                f"[{s_key} - TARCZA ZAMKU!] Zamek Centralny regeneruje +{BALANCE['g3_shield_heal']} HP/2s dopóki stoją oba Zamki boczne — zniszcz najpierw Zamki boczne!",
+                flare_x=sx,
+                flare_y=sy,
+                recipients=human_players,
+            )
+
+            for fc in flank_castles:
+                safe_call(t_g3_flanks_down.new_condition.destroy_object, unit_object=fc.reference_id)
+            safe_call(t_g3_flanks_down.new_effect.deactivate_trigger, trigger_id=t_g3_shield_loop.trigger_id)
+            safe_call(t_g3_flanks_down.new_effect.deactivate_trigger, trigger_id=t_g3_shield_warn.trigger_id)
+            send_highlight_chat(
+                t_g3_flanks_down,
+                "<YELLOW>",
+                f"[{s_key}] Oba Zamki boczne zburzone! Tarcza Zamku Centralnego opadła!",
+                flare_x=sx,
+                flare_y=sy,
+                recipients=human_players,
+            )
+
+            for sh_tr in (t_g3_shield_loop, t_g3_shield_warn, t_g3_flanks_down):
+                safe_call(t_destroy.new_effect.deactivate_trigger, trigger_id=sh_tr.trigger_id)
+
+            g3_rel = add_camp_local_relief(
+                camp_tag=f"Settle_{s_key}",
+                owner=PlayerId.EIGHT,
+                cx=sx,
+                cy=sy,
+                core_unit=core_unit,
+                escort_units=flank_castles,
+                core_hp_thresh=BALANCE["g3_relief_hp_threshold"],
+                base_comp=[(UnitInfo.HALBERDIER.ID, 10), (UnitInfo.HEAVY_CAMEL_RIDER.ID, 8), (ELITE_BATTLE_ELEPHANT_ID, 2)],
+                warn_msg=f"[CIĘŻKA ODSIECZ {s_key}!] Zewnętrzna Cytadela wzywa do środka ciężką odsiecz antykawalerii!",
+            )
+            for rel_tr in g3_rel:
+                safe_call(t_destroy.new_effect.deactivate_trigger, trigger_id=rel_tr.trigger_id)
+
+        collapse_camp_buildings(t_destroy, s_owner, sx, sy, radius=16 if grade == 3 else 14)
 
         for tr_w in all_settlement_wave_triggers[s_key]:
             safe_call(t_destroy.new_effect.deactivate_trigger, trigger_id=tr_w.trigger_id)
 
         deactivate_camp_handles(t_destroy, camp_leash_handles[s_key])
+        safe_call(
+            t_destroy.new_effect.change_variable,
+            variable=var_settlements_cleared,
+            operation=Operation.ADD,
+            quantity=1,
+        )
 
         scaled_reward = scale_eco_reward(reward_res, eco_mult)
         for h_p in human_players:
@@ -1371,12 +1635,19 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
             recipients=human_players,
         )
 
-    # 12. Warunki Zwycięstwa (Czterofazowy Finałowy Boss + Tarcza Gwardii Słoni) i Porażki
+    # 12. Warunki Zwycięstwa (Wielofazowy Finał + Przednia Straż + Tarcza Gwardii Słoni + Beacon) i Porażki
+    boss_scale = max(horde_scale, variant.boss_scale_floor)
     t_shield_on, t_mage_heal_pulse, t_mage_beacon, t_shield_off = mage_aura_triggers
     t_clear_mage_shield = tm.add_trigger("07a_Reset_Mage_Shield_If_Active", enabled=True, looping=False)
     for s_def in settlement_defs:
         core_unit = s_def[2]
         safe_call(t_clear_mage_shield.new_condition.destroy_object, unit_object=core_unit.reference_id)
+    safe_call(
+        t_clear_mage_shield.new_condition.variable_value,
+        variable=var_settlements_cleared,
+        comparison=Comparison.EQUAL,
+        quantity=len(settlement_defs),
+    )
     safe_call(t_clear_mage_shield.new_condition.trigger_active, trigger_id=t_shield_off.trigger_id)
     for u_id in global_shielded_units:
         safe_modify_attribute(
@@ -1400,7 +1671,10 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
     safe_call(t_clear_mage_shield.new_effect.deactivate_trigger, trigger_id=t_clear_mage_shield.trigger_id)
 
     t_boss_warn = tm.add_trigger("07a_All_Settlements_Destroyed_Boss_Warning", enabled=True, looping=False)
+    t_boss_vanguard = tm.add_trigger("07a2_Boss_Vanguard_Flanks_30s", enabled=False, looping=False)
+    t_boss_warn_15s = tm.add_trigger("07a3_Boss_Warning_15s", enabled=False, looping=False)
     t_boss_spawn = tm.add_trigger("07b_Spawn_Final_Boss_Wave", enabled=False, looping=False)
+    t_boss_beacon = tm.add_trigger("07b_Boss_Beacon_15s", enabled=False, looping=True)
     t_boss_guard_heal = tm.add_trigger("07b_Boss_Elephant_Guard_Heal", enabled=False, looping=True)
     t_boss_guard_down = tm.add_trigger("07b_Boss_Elephants_Slain_Disable_Heal", enabled=False, looping=False)
     t_boss_confirm = tm.add_trigger("07c_Confirm_Boss_Spawned", enabled=False, looping=False)
@@ -1409,6 +1683,12 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
     for s_def in settlement_defs:
         core_unit = s_def[2]
         safe_call(t_boss_warn.new_condition.destroy_object, unit_object=core_unit.reference_id)
+    safe_call(
+        t_boss_warn.new_condition.variable_value,
+        variable=var_settlements_cleared,
+        comparison=Comparison.EQUAL,
+        quantity=len(settlement_defs),
+    )
 
     for esc_t in escalation_triggers:
         safe_call(t_boss_warn.new_effect.deactivate_trigger, trigger_id=esc_t.trigger_id)
@@ -1418,6 +1698,8 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
         safe_call(t_boss_warn.new_effect.deactivate_trigger, trigger_id=mt_t.trigger_id)
     for cur_t in ctx.get("courier_triggers", []):
         safe_call(t_boss_warn.new_effect.deactivate_trigger, trigger_id=cur_t.trigger_id)
+    for kg_t in ctx.get("khan_guard_triggers", []):
+        safe_call(t_boss_warn.new_effect.deactivate_trigger, trigger_id=kg_t.trigger_id)
 
     safe_call(
         t_boss_warn.new_effect.remove_object,
@@ -1472,26 +1754,79 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
                 location_y=ry,
             )
 
-    for h_p in human_players:
-        safe_call(
-            t_boss_warn.new_effect.play_sound,
-            source_player=h_p,
-            location_x=116,
-            location_y=114,
-            global_sound=1,
-            sound_name="Play_Tribute_Received",
-        )
-
     send_highlight_chat(
         t_boss_warn,
         "<RED>",
-        "[FINAŁOWY ALARM] Wszystkie 6 Twierdz Hordy runęło! Morale Hordy słabnie (-42 HP, -4 Ataku dla P8, aura Imama wyłączona). Macie 60 sekund na wycofanie armii pod Bramę Centralną (104, 114) — nadciąga Wielki Chan Subotai (4500 HP)!",
+        "[FINAŁOWY ALARM] Wszystkie 6 Twierdz Hordy runęło! Morale Hordy słabnie (-42 HP, -4 Ataku dla P8, aura Imama wyłączona). Macie 60 sekund na wycofanie armii pod Bramę Centralną (104, 114) — nadciąga Wielki Chan Subotai (6500 HP)!",
         flare_x=116,
         flare_y=114,
         recipients=human_players,
+        sound_name=SOUND_BOSS_HORN,
     )
+    safe_call(t_boss_warn.new_effect.activate_trigger, trigger_id=t_boss_vanguard.trigger_id)
+    safe_call(t_boss_warn.new_effect.activate_trigger, trigger_id=t_boss_warn_15s.trigger_id)
     safe_call(t_boss_warn.new_effect.activate_trigger, trigger_id=t_boss_spawn.trigger_id)
 
+    # 30s: Przednia Straz na skrzydla Polnocne i Wschodnie
+    safe_call(t_boss_vanguard.new_condition.timer, timer=30)
+    flank_comp = scale_comp_by_factor(
+        [
+            (UnitInfo.PALADIN.ID, 10),
+            (UnitInfo.HEAVY_CAVALRY_ARCHER.ID, 10),
+            (UnitInfo.SIEGE_RAM.ID, 2),
+        ],
+        boss_scale,
+    )
+    add_spawn_and_attack_effect(
+        t_boss_vanguard,
+        PlayerId.EIGHT,
+        flank_comp,
+        spawn_x=68,
+        spawn_y=60,
+        target_x=48,
+        target_y=136,
+    )
+    add_spawn_and_attack_effect(
+        t_boss_vanguard,
+        PlayerId.EIGHT,
+        flank_comp,
+        spawn_x=116,
+        spawn_y=162,
+        target_x=68,
+        target_y=152,
+    )
+    send_highlight_chat(
+        t_boss_vanguard,
+        "<RED>",
+        "[FINAŁ - PRZEDNIA STRAŻ] Przednia Straż Chana uderza na skrzydła — za 30 s Wielki Chan zaatakuje Bramę Centralną!",
+        flare_x=48,
+        flare_y=100,
+        recipients=human_players,
+        sound_name=SOUND_ALARM,
+    )
+    for h_p in human_players:
+        safe_call(
+            t_boss_vanguard.new_effect.create_object,
+            object_list_unit_id=FLARE_UNIT_ID,
+            source_player=h_p,
+            location_x=104,
+            location_y=162,
+            disable_sound=0,
+        )
+
+    # 45s: Ostrzezenie -15s przed Wielkim Chanem
+    safe_call(t_boss_warn_15s.new_condition.timer, timer=45)
+    send_highlight_chat(
+        t_boss_warn_15s,
+        "<RED>",
+        "[FINAŁ - 15 SEKUND!] Wielki Chan Subotai (6500 HP) uderzy za 15 sekund na Bramę Centralną (116, 114)!",
+        flare_x=116,
+        flare_y=114,
+        recipients=human_players,
+        reveal=True,
+    )
+
+    # 60s: Glowny szturm Wielkiego Chana na Brame Centralna
     safe_call(t_boss_spawn.new_condition.timer, timer=BALANCE["final_boss_wait_sec"])
     add_spawn_and_attack_effect(
         t_boss_spawn,
@@ -1503,7 +1838,7 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
                 (UnitInfo.PALADIN.ID, 16),
                 (UnitInfo.SIEGE_RAM.ID, 4),
             ],
-            horde_scale,
+            boss_scale,
         ),
         spawn_x=116,
         spawn_y=114,
@@ -1513,55 +1848,57 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
     add_spawn_and_attack_effect(
         t_boss_spawn,
         PlayerId.SEVEN,
-        scale_comp_by_factor([(IMAM_UNIT_ID, 2)], horde_scale),
+        scale_comp_by_factor([(IMAM_UNIT_ID, 2)], boss_scale),
         spawn_x=118,
         spawn_y=122,
         target_x=54,
         target_y=146,
     )
-    add_spawn_and_attack_effect(
-        t_boss_spawn,
-        PlayerId.EIGHT,
-        scale_comp_by_factor(
-            [
-                (UnitInfo.PALADIN.ID, 10),
-                (UnitInfo.HEAVY_CAVALRY_ARCHER.ID, 10),
-                (UnitInfo.SIEGE_RAM.ID, 2),
-            ],
-            horde_scale,
-        ),
-        spawn_x=68,
-        spawn_y=60,
-        target_x=48,
-        target_y=136,
-    )
-    add_spawn_and_attack_effect(
-        t_boss_spawn,
-        PlayerId.EIGHT,
-        scale_comp_by_factor(
-            [
-                (UnitInfo.PALADIN.ID, 10),
-                (UnitInfo.HEAVY_CAVALRY_ARCHER.ID, 10),
-                (UnitInfo.SIEGE_RAM.ID, 2),
-            ],
-            horde_scale,
-        ),
-        spawn_x=116,
-        spawn_y=162,
-        target_x=68,
-        target_y=152,
-    )
     send_highlight_chat(
         t_boss_spawn,
         "<RED>",
-        f"[OSTATNI SZTURM] Wielki Chan Subotai (4500 HP, regeneruje +{variant.boss_regen_per_3s} HP/3s dopóki w strefie bitwy (15..140, 85..185) żyje Żelazny Słoń!) uderza ze wszystkich 3 bram (Centralna 116,114; Północna 68,60; Wschodnia 116,162)!",
+        f"[OSTATNI SZTURM] Wielki Chan Subotai (6500 HP, regeneruje +{variant.boss_regen_per_3s} HP/3s dopóki w strefie bitwy (15..140, 85..185) żyje Żelazny Słoń!) uderza na Bramę Centralną (116, 114)!",
+        flare_x=116,
+        flare_y=114,
+        recipients=human_players,
+        reveal=True,
+        sound_name=SOUND_BOSS_HORN,
+    )
+    for _ in range(2):
+        for h_p in human_players:
+            safe_call(
+                t_boss_spawn.new_effect.create_object,
+                object_list_unit_id=FLARE_UNIT_ID,
+                source_player=h_p,
+                location_x=116,
+                location_y=114,
+                disable_sound=0,
+            )
+    safe_call(t_boss_spawn.new_effect.activate_trigger, trigger_id=t_boss_confirm.trigger_id)
+    safe_call(t_boss_spawn.new_effect.activate_trigger, trigger_id=t_boss_guard_heal.trigger_id)
+    safe_call(t_boss_spawn.new_effect.activate_trigger, trigger_id=t_boss_guard_down.trigger_id)
+    safe_call(t_boss_spawn.new_effect.activate_trigger, trigger_id=t_boss_beacon.trigger_id)
+
+    safe_call(t_boss_beacon.new_condition.timer, timer=15)
+    safe_call(
+        t_boss_beacon.new_condition.objects_in_area,
+        area_x1=0,
+        area_y1=0,
+        area_x2=MAP_SIZE - 1,
+        area_y2=MAP_SIZE - 1,
+        source_player=PlayerId.EIGHT,
+        object_list=FINAL_BOSS_HERO_ID,
+        object_state=ObjectState.ALIVE,
+        quantity=1,
+    )
+    send_highlight_chat(
+        t_boss_beacon,
+        "<RED>",
+        f"[WIELKI CHAN SUBOTAI - 116,114] Zabij Żelazne Słonie gwardii, aby wyłączyć regenerację Bossa (+{variant.boss_regen_per_3s} HP/3s)!",
         flare_x=116,
         flare_y=114,
         recipients=human_players,
     )
-    safe_call(t_boss_spawn.new_effect.activate_trigger, trigger_id=t_boss_confirm.trigger_id)
-    safe_call(t_boss_spawn.new_effect.activate_trigger, trigger_id=t_boss_guard_heal.trigger_id)
-    safe_call(t_boss_spawn.new_effect.activate_trigger, trigger_id=t_boss_guard_down.trigger_id)
 
     safe_call(t_boss_guard_heal.new_condition.timer, timer=3)
     safe_call(
@@ -1622,7 +1959,7 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
     )
     safe_call(t_boss_confirm.new_effect.activate_trigger, trigger_id=t_win.trigger_id)
 
-    set_as_objective(t_win, "FINAL: Zgladz Wielkiego Chana Subotaia (4500 HP) przed Brama Centralna!", order=99)
+    set_as_objective(t_win, "FINAL: Zgladz Wielkiego Chana Subotaia (6500 HP) przed Brama Centralna!", order=99)
     safe_call(t_win.new_condition.timer, timer=5)
     safe_call(
         t_win.new_condition.objects_in_area,
@@ -1646,6 +1983,7 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
     )
     safe_call(t_win.new_effect.deactivate_trigger, trigger_id=t_boss_guard_heal.trigger_id)
     safe_call(t_win.new_effect.deactivate_trigger, trigger_id=t_boss_guard_down.trigger_id)
+    safe_call(t_win.new_effect.deactivate_trigger, trigger_id=t_boss_beacon.trigger_id)
     for h_p in human_players:
         safe_call(
             t_win.new_effect.create_object,
@@ -1653,6 +1991,7 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
             object_list_unit_id=FLARE_UNIT_ID,
             location_x=54,
             location_y=146,
+            disable_sound=0,
         )
     for t1_p in team1_players:
         safe_call(t_win.new_effect.declare_victory, source_player=t1_p, enabled=1)
@@ -1670,15 +2009,6 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
         comparison=Comparison.LARGER,
         quantity=0,
     )
-    for h_p in human_players:
-        safe_call(
-            t_last_stand.new_effect.play_sound,
-            source_player=h_p,
-            location_x=54,
-            location_y=146,
-            global_sound=1,
-            sound_name="Play_Tribute_Received",
-        )
     send_highlight_chat(
         t_last_stand,
         "<RED>",
@@ -1686,6 +2016,7 @@ def setup_sanctuary_quests_and_victory(scenario, ctx: dict) -> None:
         flare_x=54,
         flare_y=146,
         recipients=human_players,
+        sound_name=SOUND_ALARM,
     )
     safe_call(
         t_last_stand.new_effect.heal_object,
